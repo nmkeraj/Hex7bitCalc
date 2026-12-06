@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>7-Bit Hex Calculator</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#14171c;--mute:#6b7280;--key:#e8eaee;--keyh:#dde0e6;--acc:#2563eb;--accink:#fff;--op:#dbe6ff;--bad:#dc2626;--line:#d6d9df;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#181b21;--ink:#eceff4;--mute:#8b93a1;--key:#262a32;--keyh:#30353f;--acc:#4c8dff;--accink:#0b1020;--op:#27324d;--bad:#ff6b6b;--line:#2c313b}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#181b21;--ink:#eceff4;--mute:#8b93a1;--key:#262a32;--keyh:#30353f;--acc:#4c8dff;--accink:#0b1020;--op:#27324d;--bad:#ff6b6b;--line:#2c313b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+.app{max-width:860px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:760px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:start}.app>.card:first-child{order:2}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+h1{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.expr{min-height:22px;font:15px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);text-align:right;overflow-x:auto;white-space:nowrap}
+.main{font:600 clamp(28px,8vw,44px) ui-monospace,Menlo,Consolas,monospace;text-align:right;overflow-x:auto;white-space:nowrap;padding:6px 0}
+.main.bad{color:var(--bad)}
+.sub{font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);text-align:right;overflow-x:auto;white-space:nowrap;line-height:1.6}
+.status{min-height:18px;font-size:12px;color:var(--bad);text-align:right}
+.pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+button{font:600 20px ui-monospace,Menlo,Consolas,monospace;padding:14px 0;border:0;border-radius:12px;background:var(--key);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover{background:var(--keyh)}button:active{transform:scale(.97)}
+.op{background:var(--op)}.eq{background:var(--acc);color:var(--accink);grid-column:1/-1}.w2{grid-column:span 2}
+.hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.hh button{font:12px system-ui;padding:6px 10px}
+#hist{display:grid;gap:6px;max-height:420px;overflow-y:auto}
+.row{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:13px ui-monospace,Menlo,Consolas,monospace}
+.row span{cursor:pointer}.row span:hover{color:var(--acc)}.row .r{font-weight:700;white-space:nowrap}
+.empty{color:var(--mute);font-size:13px}
+details>summary{cursor:pointer;color:var(--mute);font-size:13px;margin-bottom:8px}
+.chk{margin-top:10px}.chk summary{cursor:pointer;color:var(--mute);font-size:13px}.chk input{font:16px ui-monospace,Menlo,Consolas,monospace;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;margin:6px 0}.chk #csk{width:56px;margin:0 4px}.chk .sub{text-align:left;white-space:normal;word-break:break-word}
+button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{display:flex;align-items:center;gap:8px}.mainrow .main{flex:1;min-width:0}.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center}.prow input{margin:0!important}button.mini.val{font:600 13px ui-monospace,Menlo,Consolas,monospace;min-width:64px}button:disabled{opacity:.4;cursor:default}
+.prow{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;margin:6px 0}.chk .prow input{margin:0;min-width:0}.pv{font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);min-width:56px;text-align:right}button.mini:disabled{opacity:.4;cursor:default}
+.hint{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.5}
+@media(max-width:480px),(max-height:700px){.app{padding:6px;gap:8px}.card{padding:8px;border-radius:12px}h1,.hint{display:none}.expr{min-height:18px;font-size:13px}.main{font-size:28px;padding:2px 0}.sub{font-size:12px;line-height:1.35}.status{min-height:14px;font-size:11px}.pad{gap:5px;margin-top:6px}button{font-size:17px;padding:9px 0;border-radius:10px}}
+.prow2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:4px 0 12px;align-items:center}.prow2 input{margin:0!important;min-width:0}
+.pbox{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) auto auto auto;gap:4px;align-items:center;margin:4px 0}.pbox .prow,.pbox .prow2{display:contents}.pbox .prow button{order:5}.pbox input{font-size:14px;padding:3px 6px;margin:0!important;min-width:0}.pbox button.mini{font-size:11px;padding:3px 6px}
+@media(min-width:760px){.app.lefty{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.app.lefty>.card:first-child{order:0}}
+</style>
+<link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hex7"><meta name="theme-color" content="#2563eb"><link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body>
+<div class="app">
+<div class="card">
+<h1>7-Bit Hex Calculator</h1>
+<div class="expr" id="expr"></div>
+<div class="mainrow"><button class="mini" id="cpr">Copy</button><div class="main" id="main">00</div></div>
+<div class="sub" id="hexr"></div>
+<div class="sub" id="dec"></div>
+<div class="sub" id="bin"></div>
+
+<div class="status" id="st"></div>
+<div class="pad" id="pad"></div>
+<details class="chk"><summary>Checksum (SysEx)</summary>
+<input id="cin" autocapitalize="characters" autocomplete="off" spellcheck="false">
+<label class="sub">Skip first <input id="csk" type="number" min="0" max="30" value="5"> bytes when the entry starts with F0 (otherwise all bytes are summed)</label>
+<div class="sub" id="cout"></div><button class="mini" id="cclr">Clear checksum</button> <button class="mini" id="ccpy">Copy full</button></details>
+<details class="chk"><summary>Presets</summary><div id="pre"></div></details>
+<div class="hint">Each byte holds 00–7F; overflow carries left (value = Σ byte × 128ⁿ). Keyboard: 0–9, A–F, Space, + − * /, Enter, Backspace, Esc.</div>
+</div>
+<div class="card">
+<button class="mini" id="swp" style="margin-bottom:8px">⇄ Swap sides</button>
+<details open id="hd"><summary>History tape</summary>
+<div class="hh"><span class="empty">Click a result to use it</span><button id="clr">Clear</button></div>
+<div id="hist"></div>
+</details>
+</div>
+</div>
+<script>
+const B=BigInt,SYM={'+':'+','-':'−','*':'×','/':'÷'},isOp=x=>typeof x==='string'&&/^[+\-*/]$/.test(x);
+let toks=[],cur=[],acc=null,err='',hist=[],fresh=false;
+try{hist=JSON.parse(localStorage.getItem('h7')||'[]').slice(0,5)}catch(e){}
+const hx=n=>n.toString(16).toUpperCase().padStart(2,'0');
+const num=a=>a.filter(b=>b!=='').reduce((s,b)=>s*128n+B(parseInt(b||'0',16)),0n);
+const val=x=>x.v!==undefined?x.v:num(x.b);
+function bytes(v){v=v<0n?-v:v;const o=[];while(v>0n){o.unshift(Number(v&127n));v>>=7n}if(!o.length)o.push(0);return o}
+const fmtV=v=>(v<0n?'-':'')+bytes(v).map(hx).join(' ');
+const fmtT=x=>isOp(x)?SYM[x]:x.b?x.b.map(b=>b.padStart(2,'0')).join(' '):fmtV(x.v);
+function evalT(t){const a=[t[0]],o=[];
+for(let i=1;i<t.length;i+=2){const op=t[i],n=t[i+1];
+if(op==='*'||op==='/'){const l=a.pop();if(op==='/'&&n===0n)throw'Divide by zero';a.push(op==='*'?l*n:l/n)}else{o.push(op);a.push(n)}}
+let r=a[0];o.forEach((op,i)=>r=op==='+'?r+a[i+1]:r-a[i+1]);return r}
+function digit(d){err='';fresh=false;if(acc!==null&&!cur.length&&!toks.length)acc=null;
+const l=cur.length-1;if(l<0)cur.push(d);else cur[l]+=d}
+function space(){const l=cur.length-1;if(l>=0&&cur[l]!=='')cur.push('')}
+function oper(op){err='';const start=acc??0n;fresh=false;
+if(cur.length){toks.push({b:cur.filter(Boolean)},op);cur=[]}
+else if(toks.length){if(isOp(toks[toks.length-1]))toks[toks.length-1]=op}
+else toks.push({v:start},op)}
+function back(){err='';if(fresh){fresh=false;acc=null;return}
+if(cur.length){const l=cur.length-1;cur[l]=cur[l].slice(0,-1);if(!cur[l])cur.pop()}
+else if(toks.length){const t=toks.pop();if(!isOp(t)){if(t.b)cur=t.b;}else if(toks.length){const p=toks.pop();if(p.b)cur=p.b}}
+else acc=null}
+function clearAll(){toks=[];cur=[];acc=null;err='';fresh=false}
+function equals(){err='';
+const t=toks.slice();if(cur.length)t.push({b:cur.filter(Boolean)});
+if(t.length&&isOp(t[t.length-1]))t.pop();
+if(!t.length)return;
+try{const r=evalT(t.map(x=>isOp(x)?x:val(x)));
+hist.unshift({t:t.map(x=>isOp(x)?x:val(x).toString()),r:r.toString()});hist=hist.slice(0,5);
+try{localStorage.setItem('h7',JSON.stringify(hist))}catch(e){}
+toks=[];cur=[];acc=r;fresh=true}catch(e){err=String(e)}}
+function useResult(s){const v=B(s);err='';fresh=false;
+if(toks.length&&isOp(toks[toks.length-1])&&!cur.length)cur=bytes(v).map(hx);
+else{toks=[];cur=[];acc=v}}
+function restore(t){toks=t.map(x=>isOp(x)?x:{v:B(x)});cur=[];acc=null;err='';
+const l=toks[toks.length-1];if(l&&!isOp(l)){toks.pop();cur=bytes(l.v).map(hx)}}
+let chkOn=false;
+function chkOf(v){const s=bytes(v).reduce((a,b)=>a+b,0);return (128-s%128)%128}
+const $=id=>document.getElementById(id);
+function render(){
+$('expr').textContent=toks.map(fmtT).concat(cur.length?[cur.map(b=>b===''?'':b.padStart(2,'0')).join(' ')]:[]).join(' ')||'\u00a0';
+let v;
+if(cur.length)v=num(cur);else{const l=toks.length?toks[toks.length-1]:null;
+v=l&&!isOp(l)?val(l):(l&&toks.length>1?val(toks[toks.length-2]):(acc??0n))}
+const bs=bytes(v);curV=v;window.curV=v;
+$('main').textContent=(v<0n?'-':'')+bs.map(hx).join(' ');
+$('hexr').textContent='Hex: '+(v<0n?'-':'')+(v<0n?-v:v).toString(16).toUpperCase();
+$('dec').textContent='Decimal: '+v.toString();
+$('bin').textContent='Binary: '+(v<0n?'-':'')+bs.map(b=>b.toString(2).padStart(7,'0')).join(' ');
+
+const over=false;
+$('main').classList.toggle('bad',over||!!err);
+$('st').textContent=err||(over?'Byte above 7F entered — carried into next byte':'');
+const h=$('hist');h.textContent='';
+if(!hist.length){const e=document.createElement('div');e.className='empty';e.textContent='No calculations yet';h.appendChild(e)}
+hist.forEach(x=>{const r=document.createElement('div');r.className='row';
+const b=document.createElement('span');
+b.className='r';b.textContent=fmtV(B(x.r));
+b.onclick=()=>{useResult(x.r);render()};
+r.append(b);h.appendChild(r)})}
+const keys=[['D'],['E'],['F'],['CLR','clr'],['A'],['B'],['C'],['⌫','back'],['7'],['8'],['9'],['÷','/','op'],['4'],['5'],['6'],['×','*','op'],['1'],['2'],['3'],['−','-','op'],['0'],['SPACE','sp','w2'],['+','+','op'],['=','eq','eq']];
+keys.forEach(k=>{const b=document.createElement('button');b.textContent=k[0];
+const c=k[1]||k[0];if(k[2])b.className=k[2];
+b.onclick=()=>press(c);$('pad').appendChild(b)});
+function press(c){
+if(/^[0-9A-F]$/.test(c))digit(c);
+else if(c==='sp')space();else if(c==='back')back();else if(c==='clr')clearAll();
+else if(c==='eq')equals();else if(isOp(c))oper(c);
+render()}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;let c=null;
+if(/^[0-9a-fA-F]$/.test(k))c=k.toUpperCase();
+else if(k===' ')c='sp';else if(k==='Enter'||k==='=')c='eq';
+else if(k==='Backspace')c='back';else if(k==='Escape'||k==='Delete')c='clr';
+else if('+-*/'.includes(k)&&k.length===1)c=k;
+if(c){e.preventDefault();press(c)}});
+let chkMsg='',chkByte='';
+function copyTxt(s,btn){if(!s)return;const ok=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1200)};
+const fb=()=>{const a=document.createElement('textarea');a.value=s;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};
+try{navigator.clipboard.writeText(s).then(ok,fb)}catch(e){fb()}}
+function chkRun(){chkMsg=chkByte='';const o=$('cout'),i=$('cin');const raw=i.value.replace(/\s+/g,'');
+const t=raw.match(/x|[0-9a-f]{1,2}/gi)||[];
+if(!t.length){o.textContent='';return}
+if(/[^0-9a-fx]/i.test(raw)){o.textContent='Invalid character (use 0-9, A-F, x)';return}
+if(i.selectionStart===i.value.length)i.value=t.map(x=>x.toUpperCase()).join(' ');
+if(t.filter(x=>/^x$/i.test(x)).length>1){o.textContent='Use only one x';return}
+let xi=t.findIndex(x=>/^x$/i.test(x));if(xi<0){t.push('x');xi=t.length-1}
+const sk=t[0].toUpperCase()==='F0'?(parseInt($('csk').value)||0):0;
+let s=0;for(let i=sk;i<xi;i++)s+=parseInt(t[i],16);
+const c=(128-s%128)%128;t[xi]=hx(c);
+const hi=t.slice(sk,xi).some(x=>parseInt(x,16)>127);
+chkMsg=t.map(x=>x.length===1?'0'+x:x.toUpperCase()).join(' ');chkByte=hx(c);
+o.textContent='Sum: '+s.toString(16).toUpperCase()+' ('+s+') \u00b7 Checksum: '+hx(c)+'  \u2192  '+t.map(x=>x.length===1?'0'+x:x.toUpperCase()).join(' ')+(hi?'  (byte above 7F in data)':'')}
+$('cin').oninput=$('csk').oninput=chkRun;
+$('cclr').onclick=()=>{chkMsg=chkByte='';$('cin').value='';$('cout').textContent='';$('cin').focus()};
+$('ccpy').onclick=e=>copyTxt(chkMsg,e.target);
+$('cpr').onclick=e=>copyTxt($('main').textContent,e.target);
+$('clr').onclick=()=>{hist=[];try{localStorage.removeItem('h7')}catch(e){}render()};
+let curV=0n,pre=[];
+try{pre=JSON.parse(localStorage.getItem('p7')||'[]')}catch(e){}
+if(!Array.isArray(pre))pre=[];pre=pre.map(p=>({n:String((p&&p.n)||''),v:(p&&/^-?\d+$/.test(String(p.v)))?String(p.v):''}));
+while(pre.length<3)pre.push({n:'',v:''});pre=pre.slice(0,3);
+function savePre(){try{localStorage.setItem('p7',JSON.stringify(pre))}catch(e){}}
+function renderPre(){const w=$('pre');w.textContent='';pre.forEach((p,i)=>{
+const r=document.createElement('div');r.className='pbox';
+const n=document.createElement('input');n.placeholder='Preset '+(i+1);n.value=p.n||'';n.maxLength=20;n.setAttribute('aria-label','Preset name');n.oninput=()=>{p.n=n.value;savePre()};
+const x=document.createElement('button');x.className='mini';x.textContent='\u00d7';x.title='Clear';x.onclick=()=>{p.n='';p.v='';savePre();renderPre()};
+const v=document.createElement('input');v.placeholder='value e.g. 01 00';v.setAttribute('aria-label','Preset value (hex bytes)');v.value=p.v===''?'':fmtV(B(p.v));
+const u=document.createElement('button');u.className='mini';u.textContent='Use';u.disabled=p.v==='';
+const s=document.createElement('button');s.className='mini';s.textContent='Save';s.title='Save current display';
+v.oninput=()=>{const t=v.value.trim().split(/\s+/).filter(Boolean);
+if(!t.length){p.v='';v.style.borderColor='';u.disabled=true;savePre();return}
+if(t.some(b=>!/^[0-9a-f]+$/i.test(b))){v.style.borderColor='var(--bad)';u.disabled=true;return}
+v.style.borderColor='';p.v=num(t).toString();u.disabled=false;savePre()};
+u.onclick=()=>{useResult(p.v);render()};
+s.onclick=()=>{p.v=curV.toString();savePre();v.value=fmtV(curV);v.style.borderColor='';u.disabled=false};
+const a=document.createElement('div');a.className='prow';a.append(n,x);
+const c=document.createElement('div');c.className='prow2';c.append(v,u,s);
+r.append(a,c);w.appendChild(r)})}
+(function(){const a=document.querySelector('.app');
+try{if(localStorage.getItem('side7')==='left')a.classList.add('lefty')}catch(e){}
+$('swp').onclick=()=>{const l=a.classList.toggle('lefty');try{localStorage.setItem('side7',l?'left':'right')}catch(e){}}})();
+render();renderPre();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
+</body>
+</html>

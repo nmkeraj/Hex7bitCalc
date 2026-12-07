@@ -120,7 +120,7 @@ const bs=bytes(v);curV=v;window.curV=v;
 $('main').textContent=(v<0n?'-':'')+bs.map(hx).join(' ');
 $('hexr').textContent='Hex: '+(v<0n?'-':'')+(v<0n?-v:v).toString(16).toUpperCase();
 $('dec').textContent='Decimal: '+v.toString();
-$('bin').textContent='Binary: '+(v<0n?'-':'')+bs.map(b=>b.toString(2).padStart(7,'0')).join(' ');
+$('bin').textContent='Checksum: '+hx(chkOf(v));
 
 const over=false;
 $('main').classList.toggle('bad',over||!!err);
@@ -157,11 +157,12 @@ if(!t.length){o.textContent='';return}
 if(/[^0-9a-fx]/i.test(raw)){o.textContent='Invalid character (use 0-9, A-F, x)';return}
 if(i.selectionStart===i.value.length)i.value=t.map(x=>x.toUpperCase()).join(' ');
 if(t.filter(x=>/^x$/i.test(x)).length>1){o.textContent='Use only one x';return}
+let term=false;if(/^f7$/i.test(t[t.length-1])){t.pop();term=true}
 let xi=t.findIndex(x=>/^x$/i.test(x));if(xi<0){t.push('x');xi=t.length-1}
 const sk=t[0].toUpperCase()==='F0'?(parseInt($('csk').value)||0):0;
 let s=0;for(let i=sk;i<xi;i++)s+=parseInt(t[i],16);
 const c=(128-s%128)%128;t[xi]=hx(c);
-const hi=t.slice(sk,xi).some(x=>parseInt(x,16)>127);
+const hi=t.slice(sk,xi).some(x=>parseInt(x,16)>127);if(term)t.push('F7');
 chkMsg=t.map(x=>x.length===1?'0'+x:x.toUpperCase()).join(' ');chkByte=hx(c);
 o.textContent='Sum: '+s.toString(16).toUpperCase()+' ('+s+') \u00b7 Checksum: '+hx(c)+'  \u2192  '+t.map(x=>x.length===1?'0'+x:x.toUpperCase()).join(' ')+(hi?'  (byte above 7F in data)':'')}
 $('cin').oninput=$('csk').oninput=chkRun;

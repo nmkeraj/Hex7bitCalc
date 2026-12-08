@@ -1,0 +1,68 @@
+# 7-Bit Hex Calculator
+
+A calculator for 7-bit hex values, the kind used in MIDI and Roland SysEx work. It also has a SysEx checksum tool. It runs in the browser, installs on a phone like an app, and works offline.
+
+**Open it:** https://nmkeraj.github.io/Hex7bitCalc/
+
+Version **v1.0.0** · Author: **nmkeraj**
+
+## What it does
+
+- Every byte holds `00` to `7F`. Overflow carries left, so the value is the sum of each byte × 128ⁿ.
+- Shows Hex, Decimal and Checksum for both what you type and the result.
+- Supports `+`, `−`, `×`, `÷` (multiply and divide first).
+- History tape, 3 presets, and a swap-sides button.
+- SysEx checksum tool for Roland-style messages.
+- Light and dark theme, following your device setting.
+
+Examples:
+
+```
+7F + 01 = 01 00        (decimal 128)
+40 × 02 = 01 00
+```
+
+## Checksum
+
+`checksum = (128 − (sum of bytes mod 128)) mod 128`
+
+SysEx tool example (the first 5 bytes `F0 41 10 16 12` are skipped, and the trailing `F7` is left out of the sum):
+
+```
+F0 41 10 16 12 40 00 7F 41 F7
+→ F0 41 10 16 12 40 00 7F 41 00 F7
+```
+
+Put `x` where the checksum should go, or leave it out to add it at the end.
+
+## Install on your phone
+
+**iPhone:** open the link above in **Safari**, tap **Share → Add to Home Screen**.
+
+**Android:** open the link in **Chrome**, tap the menu, then **Install app** (or **Add to Home screen**).
+
+Open it once while online. After that it works offline.
+
+## Windows version
+
+1. Go to [Releases](../../releases) and download `Hex7Calc.exe` (zip it first if your mail or chat app blocks `.exe` files).
+2. Windows may show "Windows protected your PC". Click **More info → Run anyway**.
+
+To build it yourself you need Python from python.org (tick **Add python.exe to PATH**). Put `hex7calc.py`, `icon.ico` and `build_exe.bat` in one folder and run `build_exe.bat`.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The whole app |
+| `sw.js` | Service worker, makes it work offline |
+| `manifest.json` | Lets it install as an app |
+| `icon-180.png`, `icon-512.png` | App icons |
+
+## Updating
+
+When you change the app, also change the version in the About section of `index.html` and the cache name in `sw.js` (for example `hex7-1.0.0` to `hex7-1.0.1`). That makes phones fetch the new files.
+
+## Notes
+
+Made with help from Claude (Anthropic), directed and tested by the author.

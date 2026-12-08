@@ -22,7 +22,7 @@ h1{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600;letter-spaci
 .status{min-height:18px;font-size:12px;color:var(--bad);text-align:right}
 .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 button{font:600 20px ui-monospace,Menlo,Consolas,monospace;padding:14px 0;border:0;border-radius:12px;background:var(--key);color:var(--ink);cursor:pointer;touch-action:manipulation}
-button:hover{background:var(--keyh)}button:active{transform:scale(.97)}
+@media(hover:hover){button:hover{background:var(--keyh)}.eq:hover{background:var(--acc)}.op:hover{background:var(--op)}}button:active{transform:scale(.97)}
 .op{background:var(--op)}.eq{background:var(--acc);color:var(--accink);grid-column:1/-1}.w2{grid-column:span 2}
 .hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .hh button{font:12px system-ui;padding:6px 10px}

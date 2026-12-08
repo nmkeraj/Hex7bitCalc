@@ -11,6 +11,7 @@ Version **v1.0.0** · Author: **nmkeraj**
 - Every byte holds `00` to `7F`. Overflow carries left, so the value is the sum of each byte × 128ⁿ.
 - Shows Hex, Decimal and Checksum for both what you type and the result.
 - Supports `+`, `−`, `×`, `÷` (multiply and divide first).
+- Press `=` again to repeat the last operation (like a normal calculator).
 - History tape, 3 presets, and a swap-sides button.
 - SysEx checksum tool for Roland-style messages.
 - Light and dark theme, following your device setting.
@@ -20,6 +21,7 @@ Examples:
 ```
 7F + 01 = 01 00        (decimal 128)
 40 × 02 = 01 00
+02 + 01 = 03, then = 04, = 05
 ```
 
 ## Checksum

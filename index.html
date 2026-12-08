@@ -55,7 +55,7 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 <div class="status" id="st"></div>
 <div class="pad" id="pad"></div>
 <details class="chk"><summary>Checksum (SysEx)</summary>
-<input id="cin" autocapitalize="characters" autocomplete="off" spellcheck="false">
+<input id="cin" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
 <label class="sub">Skip first <input id="csk" type="number" min="0" max="30" value="5"> bytes when the entry starts with F0 (otherwise all bytes are summed)</label>
 <div class="sub" id="cout"></div><button class="mini" id="cclr">Clear checksum</button> <button class="mini" id="ccpy">Copy full</button></details>
 <details class="chk"><summary>Presets</summary><div id="pre"></div></details>
@@ -151,7 +151,10 @@ let chkMsg='',chkByte='';
 function copyTxt(s,btn){if(!s)return;const ok=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1200)};
 const fb=()=>{const a=document.createElement('textarea');a.value=s;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};
 try{navigator.clipboard.writeText(s).then(ok,fb)}catch(e){fb()}}
-function chkRun(ev){chkMsg=chkByte='';const o=$('cout'),i=$('cin');const raw=i.value.replace(/\s+/g,'');
+function chkRun(ev){chkMsg=chkByte='';const o=$('cout'),i=$('cin');
+if(/[^0-9a-fx\s]/i.test(i.value)){const pos=i.selectionStart,bad=i.value.slice(0,pos).replace(/[0-9a-fx\s]/gi,'').length;
+i.value=i.value.replace(/[^0-9a-fx\s]/gi,'');try{i.setSelectionRange(pos-bad,pos-bad)}catch(e){}}
+const raw=i.value.replace(/\s+/g,'');
 const t=raw.match(/x|[0-9a-f]{1,2}/gi)||[];
 if(!t.length){o.textContent='';return}
 if(/[^0-9a-fx]/i.test(raw)){o.textContent='Invalid character (use 0-9, A-F, x)';return}

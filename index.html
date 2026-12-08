@@ -72,7 +72,7 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 </div>
 <script>
 const B=BigInt,SYM={'+':'+','-':'−','*':'×','/':'÷'},isOp=x=>typeof x==='string'&&/^[+\-*/]$/.test(x);
-let toks=[],cur=[],acc=null,err='',hist=[],fresh=false;
+let toks=[],cur=[],acc=null,err='',hist=[],fresh=false,rep=null;
 try{hist=JSON.parse(localStorage.getItem('h7')||'[]').slice(0,5)}catch(e){}
 const hx=n=>n.toString(16).toUpperCase().padStart(2,'0');
 const num=a=>a.filter(b=>b!=='').reduce((s,b)=>s*128n+B(parseInt(b||'0',16)),0n);
@@ -95,14 +95,20 @@ function back(){err='';if(fresh){fresh=false;acc=null;return}
 if(cur.length){const l=cur.length-1;cur[l]=cur[l].slice(0,-1);if(!cur[l])cur.pop()}
 else if(toks.length){const t=toks.pop();if(!isOp(t)){if(t.b)cur=t.b;}else if(toks.length){const p=toks.pop();if(p.b)cur=p.b}}
 else acc=null}
-function clearAll(){toks=[];cur=[];acc=null;err='';fresh=false}
+function clearAll(){toks=[];cur=[];acc=null;err='';fresh=false;rep=null}
 function equals(){err='';
 const t=toks.slice();if(cur.length)t.push({b:cur.filter(Boolean)});
 if(t.length&&isOp(t[t.length-1]))t.pop();
-if(!t.length)return;
+if(!t.length){/* repeat last operation: 02+01=03, = 04, = 05 */
+if(fresh&&rep&&acc!==null){try{const r=evalT([acc,rep.op,rep.v]);
+hist.unshift({t:[acc.toString(),rep.op,rep.v.toString()],r:r.toString()});hist=hist.slice(0,5);
+try{localStorage.setItem('h7',JSON.stringify(hist))}catch(e){}
+acc=r}catch(e){err=String(e)}}
+return}
 try{const r=evalT(t.map(x=>isOp(x)?x:val(x)));
 hist.unshift({t:t.map(x=>isOp(x)?x:val(x).toString()),r:r.toString()});hist=hist.slice(0,5);
 try{localStorage.setItem('h7',JSON.stringify(hist))}catch(e){}
+rep=t.length>=3?{op:t[t.length-2],v:val(t[t.length-1])}:null;
 toks=[];cur=[];acc=r;fresh=true}catch(e){err=String(e)}}
 function useResult(s){const v=B(s);err='';fresh=false;
 if(toks.length&&isOp(toks[toks.length-1])&&!cur.length)cur=bytes(v).map(hx);

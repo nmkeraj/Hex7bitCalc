@@ -85,13 +85,14 @@ for(let i=1;i<t.length;i+=2){const op=t[i],n=t[i+1];
 if(op==='*'||op==='/'){const l=a.pop();if(op==='/'&&n===0n)throw'Divide by zero';a.push(op==='*'?l*n:l/n)}else{o.push(op);a.push(n)}}
 let r=a[0];o.forEach((op,i)=>r=op==='+'?r+a[i+1]:r-a[i+1]);return r}
 function digit(d){err='';fresh=false;if(acc!==null&&!cur.length&&!toks.length)acc=null;
+if(!cur.length&&toks.length&&!isOp(toks[toks.length-1]))toks.pop();/* typing replaces a reused negative value */
 const l=cur.length-1;if(l<0)cur.push(d);
 else if(l>0&&cur[l].length>=2)cur.push(d);/* grouping: after a space, every 2 digits start a new byte (12 3456 = 12 34 56) */
 else cur[l]+=d}
 function space(){const l=cur.length-1;if(l>=0&&cur[l]!==''&&cur[l].length<3)cur.push('')}
 function oper(op){err='';const start=acc??0n;fresh=false;
 if(cur.length){toks.push({b:cur.filter(Boolean)},op);cur=[]}
-else if(toks.length){if(isOp(toks[toks.length-1]))toks[toks.length-1]=op}
+else if(toks.length){if(isOp(toks[toks.length-1]))toks[toks.length-1]=op;else toks.push(op)}
 else toks.push({v:start},op)}
 function back(){err='';if(fresh){fresh=false;acc=null;return}
 if(cur.length){const l=cur.length-1;cur[l]=cur[l].slice(0,-1);if(!cur[l])cur.pop()}
@@ -113,7 +114,8 @@ try{localStorage.setItem('h7',JSON.stringify(hist))}catch(e){}
 rep=t.length>=3?{op:t[t.length-2],v:val(t[t.length-1])}:null;
 toks=[];cur=[];acc=r;fresh=true}catch(e){err=String(e)}}
 function useResult(s){const v=B(s);err='';fresh=false;
-if(toks.length&&isOp(toks[toks.length-1])&&!cur.length)cur=bytes(v).map(hx);
+if(toks.length&&!isOp(toks[toks.length-1]))toks.pop();/* replace a value already reused here */
+if(toks.length){cur=[];if(v<0n)toks.push({v});else cur=bytes(v).map(hx)}/* replaces only the number being typed; keeps the minus sign */
 else{toks=[];cur=[];acc=v}}
 function restore(t){toks=t.map(x=>isOp(x)?x:{v:B(x)});cur=[];acc=null;err='';
 const l=toks[toks.length-1];if(l&&!isOp(l)){toks.pop();cur=bytes(l.v).map(hx)}}
@@ -121,12 +123,13 @@ let chkOn=false;
 function chkOf(v){const s=bytes(v).reduce((a,b)=>a+b,0);return (128-s%128)%128}
 const $=id=>document.getElementById(id);
 function render(){
-$('expr').textContent=toks.map(fmtT).concat(cur.length?[cur.map(b=>b===''?'':b.padStart(2,'0')).join(' ')]:[]).join(' ')||'\u00a0';
+const part=cur.length>1&&cur[cur.length-1].length===1;/* half-typed byte after a space: show it as typed */
+$('expr').textContent=toks.map(fmtT).concat(cur.length?[cur.map((b,i)=>b===''||(part&&i===cur.length-1)?b:b.padStart(2,'0')).join(' ')]:[]).join(' ')||'\u00a0';
 let v;
 if(cur.length)v=num(cur);else{const l=toks.length?toks[toks.length-1]:null;
 v=l&&!isOp(l)?val(l):(l&&toks.length>1?val(toks[toks.length-2]):(acc??0n))}
 const bs=bytes(v);curV=v;window.curV=v;
-$('main').textContent=(v<0n?'-':'')+bs.map(hx).join(' ');
+$('main').textContent=(v<0n?'-':'')+bs.map((b,i)=>part&&i===bs.length-1?cur[cur.length-1]:hx(b)).join(' ');
 $('hexr').textContent='Hex: '+(v<0n?'-':'')+(v<0n?-v:v).toString(16).toUpperCase();
 $('dec').textContent='Decimal: '+v.toString();
 $('bin').textContent='Checksum: '+hx(chkOf(v));
@@ -200,13 +203,14 @@ const u=document.createElement('button');u.className='mini';u.textContent='Use';
 const s=document.createElement('button');s.className='mini';s.textContent='Save';s.title='Save current display';
 v.autocapitalize='characters';v.autocomplete='off';v.setAttribute('autocorrect','off');v.spellcheck=false;
 v.oninput=()=>{const pos=v.selectionStart;
-const cl=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */return g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ')};
+const cl=x=>{const m=/^\s*-/.test(x)?'-':'';return m+cl1(x)};
+const cl1=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */return g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ')};
 const f=cl(v.value);
 if(f!==v.value){const q=cl(v.value.slice(0,pos)).length;v.value=f;try{v.setSelectionRange(q,q)}catch(e){}}
-const t=f.split(' ').filter(Boolean);
+const t=f.replace('-','').split(' ').filter(Boolean);
 if(!t.length){p.v='';v.style.borderColor='';u.disabled=true;savePre();return}
 if(t.some(b=>!/^[0-9a-f]+$/i.test(b))){v.style.borderColor='var(--bad)';u.disabled=true;return}
-v.style.borderColor='';p.v=num(t).toString();u.disabled=false;savePre()};
+v.style.borderColor='';p.v=(f[0]==='-'?-num(t):num(t)).toString();u.disabled=false;savePre()};
 u.onclick=()=>{useResult(p.v);render()};
 s.onclick=()=>{p.v=curV.toString();savePre();v.value=fmtV(curV);v.style.borderColor='';u.disabled=false};
 const a=document.createElement('div');a.className='prow';a.append(n,x);

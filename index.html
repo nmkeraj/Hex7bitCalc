@@ -85,7 +85,9 @@ for(let i=1;i<t.length;i+=2){const op=t[i],n=t[i+1];
 if(op==='*'||op==='/'){const l=a.pop();if(op==='/'&&n===0n)throw'Divide by zero';a.push(op==='*'?l*n:l/n)}else{o.push(op);a.push(n)}}
 let r=a[0];o.forEach((op,i)=>r=op==='+'?r+a[i+1]:r-a[i+1]);return r}
 function digit(d){err='';fresh=false;if(acc!==null&&!cur.length&&!toks.length)acc=null;
-const l=cur.length-1;if(l<0)cur.push(d);else cur[l]+=d}
+const l=cur.length-1;if(l<0)cur.push(d);
+else if(l>0&&cur[l].length>=2)cur.push(d);/* grouping: after a space, every 2 digits start a new byte (12 3456 = 12 34 56) */
+else cur[l]+=d}
 function space(){const l=cur.length-1;if(l>=0&&cur[l]!==''&&cur[l].length<3)cur.push('')}
 function oper(op){err='';const start=acc??0n;fresh=false;
 if(cur.length){toks.push({b:cur.filter(Boolean)},op);cur=[]}
@@ -198,7 +200,7 @@ const u=document.createElement('button');u.className='mini';u.textContent='Use';
 const s=document.createElement('button');s.className='mini';s.textContent='Save';s.title='Save current display';
 v.autocapitalize='characters';v.autocomplete='off';v.setAttribute('autocorrect','off');v.spellcheck=false;
 v.oninput=()=>{const pos=v.selectionStart;
-const cl=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');let y;do{y=x;x=x.replace(/([0-9A-F]{3,}) +/g,'$1')}while(x!==y);return x};
+const cl=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */return g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ')};
 const f=cl(v.value);
 if(f!==v.value){const q=cl(v.value.slice(0,pos)).length;v.value=f;try{v.setSelectionRange(q,q)}catch(e){}}
 const t=f.split(' ').filter(Boolean);

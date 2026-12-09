@@ -5,24 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>7-Bit Hex Calculator</title>
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#14171c;--mute:#6b7280;--key:#e8eaee;--keyh:#dde0e6;--acc:#2563eb;--accink:#fff;--op:#dbe6ff;--bad:#dc2626;--line:#d6d9df;
+:root{--bg:#f4f5f7;--card:#fff;--ink:#14171c;--mute:#6b7280;--key:#e8eaee;--keyh:#dde0e6;--acc:#2563eb;--accink:#fff;--op:#dbe6ff;--bad:#dc2626;--line:#d6d9df;--al:#c4c9d2;--alh:#b7bdc8;--sp:#fde4b8;--sph:#fbd690;--spink:#8a4b08;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#181b21;--ink:#eceff4;--mute:#8b93a1;--key:#262a32;--keyh:#30353f;--acc:#4c8dff;--accink:#0b1020;--op:#27324d;--bad:#ff6b6b;--line:#2c313b}}
-:root[data-theme="dark"]{--bg:#0f1115;--card:#181b21;--ink:#eceff4;--mute:#8b93a1;--key:#262a32;--keyh:#30353f;--acc:#4c8dff;--accink:#0b1020;--op:#27324d;--bad:#ff6b6b;--line:#2c313b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#181b21;--ink:#eceff4;--mute:#8b93a1;--key:#30353f;--keyh:#3a404b;--acc:#4c8dff;--accink:#0b1020;--op:#27324d;--bad:#ff6b6b;--line:#2c313b;--al:#1f232a;--alh:#272c34;--sp:#4a3612;--sph:#5a4217;--spink:#fbbf24}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#181b21;--ink:#eceff4;--mute:#8b93a1;--key:#30353f;--keyh:#3a404b;--acc:#4c8dff;--accink:#0b1020;--op:#27324d;--bad:#ff6b6b;--line:#2c313b;--al:#1f232a;--alh:#272c34;--sp:#4a3612;--sph:#5a4217;--spink:#fbbf24}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
 .app{max-width:860px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:1fr}
 @media(min-width:760px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:start}.app>.card:first-child{order:2}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 h1{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase}
-.expr{min-height:22px;font:15px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);text-align:right;overflow-x:auto;white-space:nowrap}
-.main{font:600 clamp(28px,8vw,44px) ui-monospace,Menlo,Consolas,monospace;text-align:right;overflow-x:auto;white-space:nowrap;padding:6px 0}
+.expr{min-height:28px;font:21px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);text-align:right;overflow-x:auto;white-space:nowrap}
+.main{font:600 clamp(36px,10vw,54px) ui-monospace,Menlo,Consolas,monospace;text-align:right;overflow-x:auto;white-space:nowrap;padding:6px 0}
 .main.bad{color:var(--bad)}
 .sub{font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);text-align:right;overflow-x:auto;white-space:nowrap;line-height:1.6}
 .status{min-height:18px;font-size:12px;color:var(--bad);text-align:right}
 .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 button{font:600 20px ui-monospace,Menlo,Consolas,monospace;padding:14px 0;border:0;border-radius:12px;background:var(--key);color:var(--ink);cursor:pointer;touch-action:manipulation}
-@media(hover:hover){button:hover{background:var(--keyh)}.eq:hover{background:var(--acc)}.op:hover{background:var(--op)}}button:active{transform:scale(.97)}
+button:hover{background:var(--keyh)}button:active{transform:scale(.97)}
+.al{background:var(--al)}.al:hover{background:var(--alh)}.sp{background:var(--sp);color:var(--spink)}.sp:hover{background:var(--sph)}
 .op{background:var(--op)}.eq{background:var(--acc);color:var(--accink);grid-column:1/-1}.w2{grid-column:span 2}
 .hh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .hh button{font:12px system-ui;padding:6px 10px}
@@ -35,9 +36,9 @@ details>summary{cursor:pointer;color:var(--mute);font-size:13px;margin-bottom:8p
 button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{display:flex;align-items:center;gap:8px}.mainrow .main{flex:1;min-width:0}.prow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center}.prow input{margin:0!important}button.mini.val{font:600 13px ui-monospace,Menlo,Consolas,monospace;min-width:64px}button:disabled{opacity:.4;cursor:default}
 .prow{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;margin:6px 0}.chk .prow input{margin:0;min-width:0}.pv{font:13px ui-monospace,Menlo,Consolas,monospace;color:var(--mute);min-width:56px;text-align:right}button.mini:disabled{opacity:.4;cursor:default}
 .hint{font-size:12px;color:var(--mute);margin-top:10px;line-height:1.5}
-@media(max-width:480px),(max-height:700px){.app{padding:6px;gap:8px}.card{padding:8px;border-radius:12px}h1,.hint{display:none}.expr{min-height:18px;font-size:13px}.main{font-size:28px;padding:2px 0}.sub{font-size:12px;line-height:1.35}.status{min-height:14px;font-size:11px}.pad{gap:5px;margin-top:6px}button{font-size:17px;padding:9px 0;border-radius:10px}}
+@media(max-width:480px),(max-height:700px){.app{padding:6px;gap:8px}.card{padding:8px;border-radius:12px}h1,.hint{display:none}.expr{min-height:24px;font-size:19px}.main{font-size:36px;padding:2px 0}.sub{font-size:12px;line-height:1.35}.status{min-height:14px;font-size:11px}.pad{gap:5px;margin-top:6px}button{font-size:17px;padding:9px 0;border-radius:10px}}
 .prow2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:4px 0 12px;align-items:center}.prow2 input{margin:0!important;min-width:0}
-.pbox{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) auto auto auto;gap:4px;align-items:center;margin:4px 0}.pbox .prow,.pbox .prow2{display:contents}.pbox .prow button{order:5}.pbox input{font-size:16px;padding:3px 6px;margin:0!important;min-width:0}.pbox button.mini{font-size:11px;padding:3px 6px}
+.pbox{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) auto auto auto;gap:4px;align-items:center;margin:4px 0}.pbox .prow,.pbox .prow2{display:contents}.pbox .prow button{order:5}.pbox input{font-size:14px;padding:3px 6px;margin:0!important;min-width:0}.pbox button.mini{font-size:11px;padding:3px 6px}
 @media(min-width:760px){.app.lefty{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.app.lefty>.card:first-child{order:0}}
 </style>
 <link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hex7"><meta name="theme-color" content="#2563eb"><link rel="apple-touch-icon" href="icon-180.png">
@@ -54,25 +55,25 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 
 <div class="status" id="st"></div>
 <div class="pad" id="pad"></div>
+<div class="hint">Each byte holds 00–7F; overflow carries left (value = Σ byte × 128ⁿ). Keyboard: 0–9, A–F, Space, + − * /, Enter, Backspace, Esc.</div>
+</div>
+<div class="card">
+<button class="mini" id="swp" style="margin-bottom:4px">⇄ Swap sides</button>
 <details class="chk"><summary>Checksum (SysEx)</summary>
 <input id="cin" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
 <label class="sub">Skip first <input id="csk" type="number" min="0" max="30" value="5"> bytes when the entry starts with F0 (otherwise all bytes are summed)</label>
 <div class="sub" id="cout"></div><button class="mini" id="cclr">Clear checksum</button> <button class="mini" id="ccpy">Copy full</button></details>
 <details class="chk"><summary>Presets</summary><div id="pre"></div></details>
-<details class="chk"><summary>About</summary><div class="sub">7-Bit Hex Calculator<br>Version: v1.0.0<br>Author: nmkeraj</div></details>
-<div class="hint">Each byte holds 00–7F; overflow carries left (value = Σ byte × 128ⁿ). Keyboard: 0–9, A–F, Space, + − * /, Enter, Backspace, Esc.</div>
-</div>
-<div class="card">
-<button class="mini" id="swp" style="margin-bottom:8px">⇄ Swap sides</button>
-<details open id="hd"><summary>History tape</summary>
+<details class="chk" open id="hd"><summary>History tape</summary>
 <div class="hh"><span class="empty">Click a result to use it</span><button id="clr">Clear</button></div>
 <div id="hist"></div>
 </details>
+<details class="chk"><summary>About</summary><div class="sub">7-Bit Hex Calculator<br>Version: v1.0.0<br>Author: nmkeraj</div></details>
 </div>
 </div>
 <script>
 const B=BigInt,SYM={'+':'+','-':'−','*':'×','/':'÷'},isOp=x=>typeof x==='string'&&/^[+\-*/]$/.test(x);
-let toks=[],cur=[],acc=null,err='',hist=[],fresh=false,rep=null;
+let toks=[],cur=[],acc=null,err='',hist=[],fresh=false;
 try{hist=JSON.parse(localStorage.getItem('h7')||'[]').slice(0,5)}catch(e){}
 const hx=n=>n.toString(16).toUpperCase().padStart(2,'0');
 const num=a=>a.filter(b=>b!=='').reduce((s,b)=>s*128n+B(parseInt(b||'0',16)),0n);
@@ -85,37 +86,28 @@ for(let i=1;i<t.length;i+=2){const op=t[i],n=t[i+1];
 if(op==='*'||op==='/'){const l=a.pop();if(op==='/'&&n===0n)throw'Divide by zero';a.push(op==='*'?l*n:l/n)}else{o.push(op);a.push(n)}}
 let r=a[0];o.forEach((op,i)=>r=op==='+'?r+a[i+1]:r-a[i+1]);return r}
 function digit(d){err='';fresh=false;if(acc!==null&&!cur.length&&!toks.length)acc=null;
-if(!cur.length&&toks.length&&!isOp(toks[toks.length-1]))toks.pop();/* typing replaces a reused negative value */
-const l=cur.length-1;if(l<0)cur.push(d);
-else if(l>0&&cur[l].length>=2)cur.push(d);/* grouping: after a space, every 2 digits start a new byte (12 3456 = 12 34 56) */
-else cur[l]+=d}
-function space(){const l=cur.length-1;if(l>=0&&cur[l]!==''&&cur[l].length<3)cur.push('')}
+const l=cur.length-1;if(l<0)cur.push(d);else cur[l]+=d}
+function space(){const l=cur.length-1;if(l>=0&&cur[l]!=='')cur.push('')}
 function oper(op){err='';const start=acc??0n;fresh=false;
 if(cur.length){toks.push({b:cur.filter(Boolean)},op);cur=[]}
-else if(toks.length){if(isOp(toks[toks.length-1]))toks[toks.length-1]=op;else toks.push(op)}
+else if(toks.length){if(isOp(toks[toks.length-1]))toks[toks.length-1]=op}
 else toks.push({v:start},op)}
 function back(){err='';if(fresh){fresh=false;acc=null;return}
 if(cur.length){const l=cur.length-1;cur[l]=cur[l].slice(0,-1);if(!cur[l])cur.pop()}
 else if(toks.length){const t=toks.pop();if(!isOp(t)){if(t.b)cur=t.b;}else if(toks.length){const p=toks.pop();if(p.b)cur=p.b}}
 else acc=null}
-function clearAll(){toks=[];cur=[];acc=null;err='';fresh=false;rep=null}
+let last=null;// [op,value] repeated by pressing = again
+function clearAll(){toks=[];cur=[];acc=null;err='';fresh=false;last=null}
 function equals(){err='';
-const t=toks.slice();if(cur.length)t.push({b:cur.filter(Boolean)});
+let t=toks.slice();if(cur.length)t.push({b:cur.filter(Boolean)});
 if(t.length&&isOp(t[t.length-1]))t.pop();
-if(!t.length){/* repeat last operation: 02+01=03, = 04, = 05 */
-if(fresh&&rep&&acc!==null){try{const r=evalT([acc,rep.op,rep.v]);
-hist.unshift({t:[acc.toString(),rep.op,rep.v.toString()],r:r.toString()});hist=hist.slice(0,5);
-try{localStorage.setItem('h7',JSON.stringify(hist))}catch(e){}
-acc=r}catch(e){err=String(e)}}
-return}
-try{const r=evalT(t.map(x=>isOp(x)?x:val(x)));
+if(!t.length){if(fresh&&acc!==null&&last)t=[{v:acc},last[0],{v:last[1]}];else return}
+try{const f=t.map(x=>isOp(x)?x:val(x)),r=evalT(f);if(f.length>=3)last=[f[f.length-2],f[f.length-1]];
 hist.unshift({t:t.map(x=>isOp(x)?x:val(x).toString()),r:r.toString()});hist=hist.slice(0,5);
 try{localStorage.setItem('h7',JSON.stringify(hist))}catch(e){}
-rep=t.length>=3?{op:t[t.length-2],v:val(t[t.length-1])}:null;
 toks=[];cur=[];acc=r;fresh=true}catch(e){err=String(e)}}
 function useResult(s){const v=B(s);err='';fresh=false;
-if(toks.length&&!isOp(toks[toks.length-1]))toks.pop();/* replace a value already reused here */
-if(toks.length){cur=[];if(v<0n)toks.push({v});else cur=bytes(v).map(hx)}/* replaces only the number being typed; keeps the minus sign */
+if(toks.length&&isOp(toks[toks.length-1])&&!cur.length)cur=bytes(v).map(hx);
 else{toks=[];cur=[];acc=v}}
 function restore(t){toks=t.map(x=>isOp(x)?x:{v:B(x)});cur=[];acc=null;err='';
 const l=toks[toks.length-1];if(l&&!isOp(l)){toks.pop();cur=bytes(l.v).map(hx)}}
@@ -123,13 +115,12 @@ let chkOn=false;
 function chkOf(v){const s=bytes(v).reduce((a,b)=>a+b,0);return (128-s%128)%128}
 const $=id=>document.getElementById(id);
 function render(){
-const part=cur.length>1&&cur[cur.length-1].length===1;/* half-typed byte after a space: show it as typed */
-$('expr').textContent=toks.map(fmtT).concat(cur.length?[cur.map((b,i)=>b===''||(part&&i===cur.length-1)?b:b.padStart(2,'0')).join(' ')]:[]).join(' ')||'\u00a0';
+$('expr').textContent=toks.map(fmtT).concat(cur.length?[cur.map(b=>b===''?'':b.padStart(2,'0')).join(' ')]:[]).join(' ')||'\u00a0';
 let v;
 if(cur.length)v=num(cur);else{const l=toks.length?toks[toks.length-1]:null;
 v=l&&!isOp(l)?val(l):(l&&toks.length>1?val(toks[toks.length-2]):(acc??0n))}
 const bs=bytes(v);curV=v;window.curV=v;
-$('main').textContent=(v<0n?'-':'')+bs.map((b,i)=>part&&i===bs.length-1?cur[cur.length-1]:hx(b)).join(' ');
+$('main').textContent=(v<0n?'-':'')+bs.map(hx).join(' ');
 $('hexr').textContent='Hex: '+(v<0n?'-':'')+(v<0n?-v:v).toString(16).toUpperCase();
 $('dec').textContent='Decimal: '+v.toString();
 $('bin').textContent='Checksum: '+hx(chkOf(v));
@@ -144,7 +135,7 @@ const b=document.createElement('span');
 b.className='r';b.textContent=fmtV(B(x.r));
 b.onclick=()=>{useResult(x.r);render()};
 r.append(b);h.appendChild(r)})}
-const keys=[['D'],['E'],['F'],['CLR','clr'],['A'],['B'],['C'],['⌫','back'],['7'],['8'],['9'],['÷','/','op'],['4'],['5'],['6'],['×','*','op'],['1'],['2'],['3'],['−','-','op'],['0'],['SPACE','sp','w2'],['+','+','op'],['=','eq','eq']];
+const keys=[['D','D','al'],['E','E','al'],['F','F','al'],['CLR','clr'],['A','A','al'],['B','B','al'],['C','C','al'],['⌫','back'],['7'],['8'],['9'],['÷','/','op'],['4'],['5'],['6'],['×','*','op'],['1'],['2'],['3'],['−','-','op'],['0'],['SPACE','sp','w2 sp'],['+','+','op'],['=','eq','eq']];
 keys.forEach(k=>{const b=document.createElement('button');b.textContent=k[0];
 const c=k[1]||k[0];if(k[2])b.className=k[2];
 b.onclick=()=>press(c);$('pad').appendChild(b)});
@@ -201,16 +192,10 @@ const x=document.createElement('button');x.className='mini';x.textContent='\u00d
 const v=document.createElement('input');v.placeholder='value e.g. 01 00';v.setAttribute('aria-label','Preset value (hex bytes)');v.value=p.v===''?'':fmtV(B(p.v));
 const u=document.createElement('button');u.className='mini';u.textContent='Use';u.disabled=p.v==='';
 const s=document.createElement('button');s.className='mini';s.textContent='Save';s.title='Save current display';
-v.autocapitalize='characters';v.autocomplete='off';v.setAttribute('autocorrect','off');v.spellcheck=false;
-v.oninput=()=>{const pos=v.selectionStart;
-const cl=x=>{const m=/^\s*-/.test(x)?'-':'';return m+cl1(x)};
-const cl1=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */return g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ')};
-const f=cl(v.value);
-if(f!==v.value){const q=cl(v.value.slice(0,pos)).length;v.value=f;try{v.setSelectionRange(q,q)}catch(e){}}
-const t=f.replace('-','').split(' ').filter(Boolean);
+v.oninput=()=>{const t=v.value.trim().split(/\s+/).filter(Boolean);
 if(!t.length){p.v='';v.style.borderColor='';u.disabled=true;savePre();return}
 if(t.some(b=>!/^[0-9a-f]+$/i.test(b))){v.style.borderColor='var(--bad)';u.disabled=true;return}
-v.style.borderColor='';p.v=(f[0]==='-'?-num(t):num(t)).toString();u.disabled=false;savePre()};
+v.style.borderColor='';p.v=num(t).toString();u.disabled=false;savePre()};
 u.onclick=()=>{useResult(p.v);render()};
 s.onclick=()=>{p.v=curV.toString();savePre();v.value=fmtV(curV);v.style.borderColor='';u.disabled=false};
 const a=document.createElement('div');a.className='prow';a.append(n,x);

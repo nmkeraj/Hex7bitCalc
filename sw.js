@@ -1,4 +1,4 @@
-const C = 'hex7-1.0.0d';
+const C = 'hex7-1.0.0e';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

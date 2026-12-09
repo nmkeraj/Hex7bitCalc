@@ -196,7 +196,12 @@ const x=document.createElement('button');x.className='mini';x.textContent='\u00d
 const v=document.createElement('input');v.placeholder='value e.g. 01 00';v.setAttribute('aria-label','Preset value (hex bytes)');v.value=p.v===''?'':fmtV(B(p.v));
 const u=document.createElement('button');u.className='mini';u.textContent='Use';u.disabled=p.v==='';
 const s=document.createElement('button');s.className='mini';s.textContent='Save';s.title='Save current display';
-v.oninput=()=>{const t=v.value.trim().split(/\s+/).filter(Boolean);
+v.autocapitalize='characters';v.autocomplete='off';v.setAttribute('autocorrect','off');v.spellcheck=false;
+v.oninput=ev=>{const pos=v.selectionStart,n=v.value.slice(0,pos).replace(/[^0-9a-f]/gi,'').length;
+const f=((v.value.replace(/[^0-9a-f]/gi,'').toUpperCase()).match(/.{1,2}/g)||[]).join(' ');
+if(f!==v.value){v.value=f;let k=0,q=0;while(q<f.length&&k<n){if(f[q]!==' ')k++;q++}
+if(ev&&/^insert/.test(ev.inputType||'')&&f[q]===' ')q++;try{v.setSelectionRange(q,q)}catch(e){}}
+const t=f.split(' ').filter(Boolean);
 if(!t.length){p.v='';v.style.borderColor='';u.disabled=true;savePre();return}
 if(t.some(b=>!/^[0-9a-f]+$/i.test(b))){v.style.borderColor='var(--bad)';u.disabled=true;return}
 v.style.borderColor='';p.v=num(t).toString();u.disabled=false;savePre()};

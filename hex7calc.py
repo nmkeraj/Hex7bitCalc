@@ -12,7 +12,7 @@ import re
 import sys
 import tkinter as tk
 
-VERSION = '1.0.0'
+VERSION = '1.0.1'
 AUTHOR = 'nmkeraj'
 
 # ----------------------------------------------------------------------------
@@ -100,12 +100,16 @@ def chk_run(text, skip):
     Returns (formatted_text_or_None, output_line, full_message).
     """
     raw = re.sub(r'\s+', '', text)
-    t = re.findall(r'x|[0-9a-f]{1,2}', raw, re.I)
+    # split on spaces first so a single-digit byte stays its own byte
+    # (40 0 7F = 40 00 7F)
+    t = [x for g in text.split() for x in re.findall(r'x|[0-9a-f]{1,2}', g, re.I)]
     if not t:
         return None, '', ''
     if re.search(r'[^0-9a-fx]', raw, re.I):
         return None, 'Invalid character (use 0-9, A-F, x)', ''
     norm = ' '.join(x.upper() for x in t)
+    if re.search(r'\s$', text):
+        norm += ' '                    # keep a typed space: next digit starts a new byte
     if sum(1 for x in t if x.lower() == 'x') > 1:
         return norm, 'Use only one x', ''
     term = False
@@ -117,6 +121,8 @@ def chk_run(text, skip):
         t.append('x')
         xi = len(t) - 1
     sk = skip if t[0].upper() == 'F0' else 0
+    if xi < sk:
+        return norm, 'Checksum position is inside the first %d skipped bytes' % sk, ''
     s = sum(int(t[i], 16) for i in range(sk, xi))
     c = (128 - s % 128) % 128
     t[xi] = hx(c)
@@ -272,9 +278,11 @@ class Calc:
 
     def main_text(self):
         v = self.current_value()
-        bs = [hx(b) for b in to_bytes(v)]
         if self.cur and self.partial():
-            bs[-1] = self.cur[-1]
+            # half-typed byte: finished bytes (keeping a leading 00) + the digit so far
+            bs = [hx(b) for b in to_bytes(num(self.cur[:-1]))] + [self.cur[-1]]
+        else:
+            bs = [hx(b) for b in to_bytes(v)]
         return ('-' if v < 0 else '') + ' '.join(bs)
 
     def current_value(self):

@@ -94,6 +94,16 @@ def eval_t(t):
     return r
 
 
+def chk_norm(text):
+    """Tidy the checksum entry: hex pairs split by single spaces; a lone digit
+    followed by a space is padded (40 0 7F -> 40 00 7F)."""
+    t = [x for g in text.split() for x in re.findall(r'x|[0-9a-f]{1,2}', g, re.I)]
+    sp = bool(re.search(r'\s$', text))
+    out = ' '.join(('0' + x if len(x) == 1 and x.lower() != 'x' and (i < len(t) - 1 or sp)
+                    else x).upper() for i, x in enumerate(t))
+    return out + (' ' if sp and t else '')
+
+
 def chk_run(text, skip):
     """SysEx checksum tool.
 
@@ -107,9 +117,7 @@ def chk_run(text, skip):
         return None, '', ''
     if re.search(r'[^0-9a-fx]', raw, re.I):
         return None, 'Invalid character (use 0-9, A-F, x)', ''
-    norm = ' '.join(x.upper() for x in t)
-    if re.search(r'\s$', text):
-        norm += ' '                    # keep a typed space: next digit starts a new byte
+    norm = chk_norm(text)
     if sum(1 for x in t if x.lower() == 'x') > 1:
         return norm, 'Use only one x', ''
     term = False
@@ -432,7 +440,6 @@ class App:
         self.calc.hist = self.settings['hist']
         self.chk_msg = ''
         self._lock = False
-        self._deleting = False
 
         p = self.pal
         root.title('7-Bit Hex Calculator v' + VERSION)
@@ -874,19 +881,14 @@ class App:
             self.set_cursor(pos - bad)
         norm, out, msg = chk_run(text, skip)
         if from_text and norm is not None and norm != text:
+            # keep the cursor after the same character: tidy the text before it
+            # the same way (a space right after the cursor counts, so 0| 7F -> 00| 7F)
             pos = self.cin.index('insert')
-            n = len(re.sub(r'\s+', '', text[:pos]))
+            nx = pos < len(text) and text[pos].isspace()
+            q = max(0, len(chk_norm(text[:pos] + (' ' if nx else ''))) - (1 if nx else 0))
             self._lock = True
             self.cvar.set(norm)
             self._lock = False
-            k = q = 0
-            while q < len(norm) and k < n:
-                if norm[q] != ' ':
-                    k += 1
-                q += 1
-            # just typed the 2nd char of a byte: step over the space
-            if q < len(norm) and norm[q] == ' ' and not self._deleting:
-                q += 1
             self.set_cursor(q)
         self.chk_msg = msg
         self.cout.config(text=out)
@@ -918,9 +920,6 @@ def main():
         pass
     root = tk.Tk()
     app = App(root)
-    app.cin.bind('<BackSpace>', lambda e: setattr(app, '_deleting', True))
-    app.cin.bind('<Delete>', lambda e: setattr(app, '_deleting', True))
-    app.cin.bind('<KeyRelease>', lambda e: setattr(app, '_deleting', False))
     root.mainloop()
 
 

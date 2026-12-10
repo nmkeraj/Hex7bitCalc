@@ -60,6 +60,10 @@ To build it yourself you need Python from python.org (tick **Add python.exe to P
 | `sw.js` | Service worker, makes it work offline |
 | `manifest.json` | Lets it install as an app |
 | `icon-180.png`, `icon-512.png` | App icons |
+| `hex7calc.py` | Windows version (Python/Tkinter) |
+| `icon.ico` | Windows app icon |
+| `build_exe.bat` | Builds `Hex7Calc.exe` |
+| `run_without_building.bat` | Runs the Windows version straight from `hex7calc.py` |
 
 ## Updating
 

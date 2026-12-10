@@ -129,7 +129,8 @@ let v;
 if(cur.length)v=num(cur);else{const l=toks.length?toks[toks.length-1]:null;
 v=l&&!isOp(l)?val(l):(l&&toks.length>1?val(toks[toks.length-2]):(acc??0n))}
 const bs=bytes(v);curV=v;window.curV=v;
-$('main').textContent=(v<0n?'-':'')+bs.map((b,i)=>part&&i===bs.length-1?cur[cur.length-1]:hx(b)).join(' ');
+/* half-typed byte: show the finished bytes (keeping leading 00) plus the digit typed so far */
+$('main').textContent=(v<0n?'-':'')+(part?bytes(num(cur.slice(0,-1))).map(hx).concat(cur[cur.length-1]):bs.map(hx)).join(' ');
 $('hexr').textContent='Hex: '+(v<0n?'-':'')+(v<0n?-v:v).toString(16).toUpperCase();
 $('dec').textContent='Decimal: '+v.toString();
 $('bin').textContent='Checksum: '+hx(chkOf(v));
@@ -163,27 +164,31 @@ let chkMsg='',chkByte='';
 function copyTxt(s,btn){if(!s)return;const ok=()=>{const o=btn.textContent;btn.textContent='Copied';setTimeout(()=>btn.textContent=o,1200)};
 const fb=()=>{const a=document.createElement('textarea');a.value=s;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};
 try{navigator.clipboard.writeText(s).then(ok,fb)}catch(e){fb()}}
+/* tidy the checksum entry: hex pairs split by single spaces; a lone digit followed by a space is padded (40 0 7F -> 40 00 7F) */
+function chkNorm(s){const g=s.split(/\s+/).filter(Boolean).flatMap(x=>x.match(/x|[0-9a-f]{1,2}/gi)||[]),sp=/\s$/.test(s);
+return g.map((x,j)=>(x.length===1&&!/x/i.test(x)&&(j<g.length-1||sp)?'0'+x:x).toUpperCase()).join(' ')+(sp&&g.length?' ':'')}
 function chkRun(ev){chkMsg=chkByte='';const o=$('cout'),i=$('cin');
 if(/[^0-9a-fx\s]/i.test(i.value)){const pos=i.selectionStart,bad=i.value.slice(0,pos).replace(/[0-9a-fx\s]/gi,'').length;
 i.value=i.value.replace(/[^0-9a-fx\s]/gi,'');try{i.setSelectionRange(pos-bad,pos-bad)}catch(e){}}
 const raw=i.value.replace(/\s+/g,'');
-const t=raw.match(/x|[0-9a-f]{1,2}/gi)||[];
+/* split on spaces first so a single-digit byte stays its own byte (40 0 7F = 40 00 7F) */
+const t=i.value.split(/\s+/).filter(Boolean).flatMap(g=>g.match(/x|[0-9a-f]{1,2}/gi)||[]);
 if(!t.length){o.textContent='';return}
 if(/[^0-9a-fx]/i.test(raw)){o.textContent='Invalid character (use 0-9, A-F, x)';return}
-{const f=t.map(x=>x.toUpperCase()).join(' ');
-if(f!==i.value){const pos=i.selectionStart,n=i.value.slice(0,pos).replace(/\s+/g,'').length;
-i.value=f;let k=0,q=0;while(q<f.length&&k<n){if(f[q]!==' ')k++;q++}
-if(ev&&/^insert/.test(ev.inputType||'')&&f[q]===' ')q++;
-try{i.setSelectionRange(q,q)}catch(e){}}}
+{const f=chkNorm(i.value);
+if(f!==i.value){const pos=i.selectionStart,nx=/\s/.test(i.value[pos]||'');
+const q=Math.max(0,chkNorm(i.value.slice(0,pos)+(nx?' ':'')).length-(nx?1:0));
+i.value=f;try{i.setSelectionRange(q,q)}catch(e){}}}
 if(t.filter(x=>/^x$/i.test(x)).length>1){o.textContent='Use only one x';return}
 let term=false;if(/^f7$/i.test(t[t.length-1])){t.pop();term=true}
 let xi=t.findIndex(x=>/^x$/i.test(x));if(xi<0){t.push('x');xi=t.length-1}
 const sk=t[0].toUpperCase()==='F0'?Math.max(0,Math.min(30,parseInt($('csk').value)||0)):0;
+if(xi<sk){o.textContent='Checksum position is inside the first '+sk+' skipped bytes';return}
 let s=0;for(let i=sk;i<xi;i++)s+=parseInt(t[i],16);
 const c=(128-s%128)%128;t[xi]=hx(c);
 const hi=t.slice(sk,xi).some(x=>parseInt(x,16)>127);if(term)t.push('F7');
-chkMsg=t.map(x=>x.length===1?'0'+x:x.toUpperCase()).join(' ');chkByte=hx(c);
-o.textContent='Sum: '+s.toString(16).toUpperCase()+' ('+s+') \u00b7 Checksum: '+hx(c)+'  \u2192  '+t.map(x=>x.length===1?'0'+x:x.toUpperCase()).join(' ')+(hi?'  (byte above 7F in data)':'')}
+chkMsg=t.map(x=>(x.length===1?'0'+x:x).toUpperCase()).join(' ');chkByte=hx(c);
+o.textContent='Sum: '+s.toString(16).toUpperCase()+' ('+s+') \u00b7 Checksum: '+hx(c)+'  \u2192  '+t.map(x=>(x.length===1?'0'+x:x).toUpperCase()).join(' ')+(hi?'  (byte above 7F in data)':'')}
 $('cin').oninput=$('csk').oninput=chkRun;
 $('cclr').onclick=()=>{chkMsg=chkByte='';$('cin').value='';$('cout').textContent='';$('cin').focus()};
 $('ccpy').onclick=e=>copyTxt(chkMsg,e.target);

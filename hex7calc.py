@@ -12,7 +12,7 @@ import re
 import sys
 import tkinter as tk
 
-VERSION = '1.0.1'
+VERSION = '1.0.0'
 AUTHOR = 'nmkeraj'
 
 # ----------------------------------------------------------------------------

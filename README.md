@@ -4,7 +4,7 @@ A calculator for 7-bit hex values, the kind used in MIDI and Roland SysEx work. 
 
 **Open it:** https://nmkeraj.github.io/Hex7bitCalc/
 
-Version **v1.0.1** · Author: **nmkeraj**
+Version **v1.0.0** · Author: **nmkeraj**
 
 ## What it does
 
@@ -67,7 +67,7 @@ To build it yourself you need Python from python.org (tick **Add python.exe to P
 
 ## Updating
 
-When you change the app, also change the version in the About section of `index.html` and the cache name in `sw.js` (for example `hex7-1.0.1` to `hex7-1.0.2`). That makes phones fetch the new files.
+When you change the app, also change the version in the About section of `index.html` and the cache name in `sw.js` (for example `hex7-1.0.0` to `hex7-1.0.1`). That makes phones fetch the new files.
 
 ## Notes
 

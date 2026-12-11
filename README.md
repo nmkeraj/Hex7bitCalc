@@ -50,7 +50,7 @@ Open it once while online. After that it works offline.
 1. Go to [Releases](../../releases) and download `Hex7Calc.exe` (zip it first if your mail or chat app blocks `.exe` files).
 2. Windows may show "Windows protected your PC". Click **More info → Run anyway**.
 
-To build it yourself you need Python from python.org (tick **Add python.exe to PATH**). Put `hex7calc.py`, `icon.ico` and `build_exe.bat` in one folder and run `build_exe.bat`.
+To build it yourself you need Python from python.org (tick **Add python.exe to PATH**). All the Windows files are in the [`Windows`](Windows) folder. Download the repo (**Code → Download ZIP**), unzip it, open the `Windows` folder and run `build_exe.bat`. It makes `Hex7Calc.exe` in the same folder. To try it without building, run `run_without_building.bat`.
 
 ## Files
 
@@ -60,10 +60,10 @@ To build it yourself you need Python from python.org (tick **Add python.exe to P
 | `sw.js` | Service worker, makes it work offline |
 | `manifest.json` | Lets it install as an app |
 | `icon-180.png`, `icon-512.png` | App icons |
-| `hex7calc.py` | Windows version (Python/Tkinter) |
-| `icon.ico` | Windows app icon |
-| `build_exe.bat` | Builds `Hex7Calc.exe` |
-| `run_without_building.bat` | Runs the Windows version straight from `hex7calc.py` |
+| `Windows/hex7calc.py` | Windows version (Python/Tkinter) |
+| `Windows/icon.ico` | Windows app icon |
+| `Windows/build_exe.bat` | Builds `Hex7Calc.exe` |
+| `Windows/run_without_building.bat` | Runs the Windows version straight from `hex7calc.py` |
 
 ## Updating
 

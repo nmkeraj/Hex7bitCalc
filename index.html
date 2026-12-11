@@ -181,9 +181,10 @@ const q=Math.max(0,chkNorm(i.value.slice(0,pos)+(nx?' ':'')).length-(nx?1:0));
 i.value=f;try{i.setSelectionRange(q,q)}catch(e){}}}
 if(t.filter(x=>/^x$/i.test(x)).length>1){o.textContent='Use only one x';return}
 let term=false;if(/^f7$/i.test(t[t.length-1])){t.pop();term=true}
-let xi=t.findIndex(x=>/^x$/i.test(x));if(xi<0){t.push('x');xi=t.length-1}
+let xi=t.findIndex(x=>/^x$/i.test(x));const auto=xi<0;if(auto){t.push('x');xi=t.length-1}
 const sk=t[0].toUpperCase()==='F0'?Math.max(0,Math.min(30,parseInt($('csk').value)||0)):0;
-if(xi<sk){o.textContent='Checksum position is inside the first '+sk+' skipped bytes';return}
+/* no data bytes yet (only the skipped header): no checksum. An x typed too early gets a hint */
+if(xi<=sk){o.textContent=auto?'':'Put x after the data bytes'+(sk?' (the first '+sk+' are skipped)':'');return}
 let s=0;for(let i=sk;i<xi;i++)s+=parseInt(t[i],16);
 const c=(128-s%128)%128;t[xi]=hx(c);
 const hi=t.slice(sk,xi).some(x=>parseInt(x,16)>127);if(term)t.push('F7');

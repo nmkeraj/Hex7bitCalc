@@ -125,12 +125,17 @@ def chk_run(text, skip):
         t.pop()
         term = True
     xi = next((i for i, x in enumerate(t) if x.lower() == 'x'), -1)
-    if xi < 0:
+    auto = xi < 0
+    if auto:
         t.append('x')
         xi = len(t) - 1
     sk = skip if t[0].upper() == 'F0' else 0
-    if xi < sk:
-        return norm, 'Checksum position is inside the first %d skipped bytes' % sk, ''
+    if xi <= sk:
+        # no data bytes yet (only the skipped header): no checksum.
+        # An x typed too early gets a hint.
+        if auto:
+            return norm, '', ''
+        return norm, 'Put x after the data bytes' + (' (the first %d are skipped)' % sk if sk else ''), ''
     s = sum(int(t[i], 16) for i in range(sk, xi))
     c = (128 - s % 128) % 128
     t[xi] = hx(c)

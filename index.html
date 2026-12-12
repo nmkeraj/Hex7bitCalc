@@ -38,6 +38,7 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 @media(max-width:480px),(max-height:700px){.app{padding:6px;gap:8px}.card{padding:8px;border-radius:12px}h1,.hint{display:none}.expr{min-height:24px;font-size:19px}.main{font-size:36px;padding:2px 0}.sub{font-size:12px;line-height:1.35}.status{min-height:14px;font-size:11px}.pad{gap:5px;margin-top:6px}button{font-size:17px;padding:9px 0;border-radius:10px}}
 .prow2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:4px 0 12px;align-items:center}.prow2 input{margin:0!important;min-width:0}
 .pbox{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) auto auto auto;gap:4px;align-items:center;margin:4px 0}.pbox .prow,.pbox .prow2{display:contents}.pbox .prow button{order:5}.pbox input{font-size:16px;padding:3px 6px;margin:0!important;min-width:0}.pbox button.mini{font-size:11px;padding:3px 6px}
+.cp{display:flex;flex-direction:column;gap:4px}
 @media(min-width:760px){.app.lefty{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.app.lefty>.card:first-child{order:0}}
 </style>
 <link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hex7"><meta name="theme-color" content="#2563eb"><link rel="apple-touch-icon" href="icon-180.png">
@@ -47,14 +48,14 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 <div class="card">
 <h1>7-Bit Hex Calculator</h1>
 <div class="expr" id="expr"></div>
-<div class="mainrow"><button class="mini" id="cpr">Copy</button><div class="main" id="main">00</div></div>
+<div class="mainrow"><div class="cp"><button class="mini" id="cpr">Copy</button><button class="mini" id="pst">Paste</button></div><div class="main" id="main">00</div></div>
 <div class="sub" id="hexr"></div>
 <div class="sub" id="dec"></div>
 <div class="sub" id="bin"></div>
 
 <div class="status" id="st"></div>
 <div class="pad" id="pad"></div>
-<div class="hint">Each byte holds 00–7F; overflow carries left (value = Σ byte × 128ⁿ). Keyboard: 0–9, A–F, Space, + − * /, Enter, Backspace, Esc.</div>
+<div class="hint">Each byte holds 00–7F; overflow carries left (value = Σ byte × 128ⁿ). Keyboard: 0–9, A–F, Space, + − * /, Enter, Backspace, Esc, Ctrl+C / Ctrl+V to copy and paste.</div>
 </div>
 <div class="card">
 <button class="mini" id="swp" style="margin-bottom:4px">⇄ Swap sides</button>
@@ -194,6 +195,32 @@ $('cin').oninput=$('csk').oninput=chkRun;
 $('cclr').onclick=()=>{chkMsg=chkByte='';$('cin').value='';$('cout').textContent='';$('cin').focus()};
 $('ccpy').onclick=e=>copyTxt(chkMsg,e.target);
 $('cpr').onclick=e=>copyTxt($('main').textContent,e.target);
+/* paste into the main entry: hex bytes (F0 41 10, 0x7F, 7Fh, commas) and + − × ÷. Pasting works like typing: 7F01 = one hex number, 7F 01 = 7-bit bytes */
+function pasteText(s){s=String(s||'').replace(/[×]/g,'*').replace(/[÷]/g,'/').replace(/[−–]/g,'-')
+.replace(/([+*/-])/g,' $1 ');
+const w=s.split(/[\s,;]+/).filter(Boolean).map(x=>x.replace(/^(0x|\$)/i,'').replace(/^([0-9a-f]+)h$/i,'$1'));
+if(!w.length){err='Clipboard is empty';render();return}
+if(w.some(x=>!/^([0-9a-f]+|[+*/-])$/i.test(x))){err='Can’t paste: use hex bytes like F0 41 10';render();return}
+/* same rules as the keypad (digit/space), without touching the calculator state */
+const typed=ws=>{const c=[];ws.forEach((x,wi)=>{let l=c.length-1;if(wi>0&&l>=0&&c[l]!==''&&c[l].length<3)c.push('');
+for(const d of x.toUpperCase()){l=c.length-1;if(l<0)c.push(d);else if(l>0&&c[l].length>=2)c.push(d);else c[l]+=d}});return c.filter(Boolean)};
+/* a single number, maybe negative (-01 00): use it as a value */
+if(w.every((x,i)=>!isOp(x)||(i===0&&x==='-'&&w.length>1))){const neg=w[0]==='-',hb=typed(w.filter(x=>!isOp(x)));
+if(neg){useResult((-num(hb)).toString());render();return}}
+err='';if(!isOp(w[0]))cur=[];/* a pasted number replaces the one being typed */
+let prev=false;
+for(const x of w){if(isOp(x)){oper(x);prev=false;continue}
+if(prev)space();for(const d of x.toUpperCase())digit(d);prev=true}
+render()}
+$('pst').onclick=async()=>{let s=null;
+try{if(navigator.clipboard&&navigator.clipboard.readText)s=await navigator.clipboard.readText()}catch(e){}
+if(s===null){s=prompt('Paste hex bytes here:');if(s===null)return}
+pasteText(s)};
+const inField=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA');
+document.addEventListener('paste',e=>{if(inField(e.target))return;const s=e.clipboardData&&e.clipboardData.getData('text');
+if(s!=null){e.preventDefault();pasteText(s)}});
+document.addEventListener('copy',e=>{if(inField(e.target)||String(getSelection()||''))return;
+if(e.clipboardData){e.clipboardData.setData('text/plain',$('main').textContent);e.preventDefault();const b=$('cpr'),o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}});
 $('clr').onclick=()=>{hist=[];try{localStorage.removeItem('h7')}catch(e){}render()};
 let curV=0n,pre=[];
 try{pre=JSON.parse(localStorage.getItem('p7')||'[]')}catch(e){}

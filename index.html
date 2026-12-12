@@ -38,7 +38,7 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 @media(max-width:480px),(max-height:700px){.app{padding:6px;gap:8px}.card{padding:8px;border-radius:12px}h1,.hint{display:none}.expr{min-height:24px;font-size:19px}.main{font-size:36px;padding:2px 0}.sub{font-size:12px;line-height:1.35}.status{min-height:14px;font-size:11px}.pad{gap:5px;margin-top:6px}button{font-size:17px;padding:9px 0;border-radius:10px}}
 .prow2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:4px 0 12px;align-items:center}.prow2 input{margin:0!important;min-width:0}
 .pbox{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) auto auto auto;gap:4px;align-items:center;margin:4px 0}.pbox .prow,.pbox .prow2{display:contents}.pbox .prow button{order:5}.pbox input{font-size:16px;padding:3px 6px;margin:0!important;min-width:0}.pbox button.mini{font-size:11px;padding:3px 6px}
-.cp{display:flex;flex-direction:column;gap:4px}
+.erow{display:flex;align-items:center;gap:8px}.erow .expr{flex:1;min-width:0}
 #expr{outline:none;caret-color:transparent;-webkit-user-select:text;user-select:text}
 @media(min-width:760px){.app.lefty{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.app.lefty>.card:first-child{order:0}}
 </style>
@@ -48,8 +48,8 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 <div class="app">
 <div class="card">
 <h1>7-Bit Hex Calculator</h1>
-<div class="expr" id="expr" contenteditable="true" inputmode="none" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
-<div class="mainrow"><div class="cp"><button class="mini" id="pst">Paste</button><button class="mini" id="cpr">Copy</button></div><div class="main" id="main">00</div></div>
+<div class="erow"><button class="mini" id="pst">Paste</button><div class="expr" id="expr" contenteditable="true" inputmode="none" spellcheck="false" autocorrect="off" autocapitalize="off"></div></div>
+<div class="mainrow"><button class="mini" id="cpr">Copy</button><div class="main" id="main">00</div></div>
 <div class="sub" id="hexr"></div>
 <div class="sub" id="dec"></div>
 <div class="sub" id="bin"></div>

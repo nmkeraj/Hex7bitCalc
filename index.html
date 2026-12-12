@@ -126,7 +126,7 @@ function chkOf(v){const s=bytes(v).reduce((a,b)=>a+b,0);return (128-s%128)%128}
 const $=id=>document.getElementById(id);
 function render(){
 const part=cur.length>1&&cur[cur.length-1].length===1;/* half-typed byte after a space: show it as typed */
-{const et=toks.map(fmtT).concat(cur.length?[cur.map((b,i)=>b===''||(part&&i===cur.length-1)?b:b.padStart(2,'0')).join(' ')]:[]).join(' ')||(acc===null?'0':'\u00a0');if($('expr').textContent!==et)$('expr').textContent=et}
+{const et=toks.map(fmtT).concat(cur.length?[cur.join(' ')]/* the number being typed is shown exactly as typed */:[]).join(' ')||(acc===null?'0':'\u00a0');if($('expr').textContent!==et)$('expr').textContent=et}
 let v;
 if(cur.length)v=num(cur);else{const l=toks.length?toks[toks.length-1]:null;
 v=l&&!isOp(l)?val(l):(l&&toks.length>1?val(toks[toks.length-2]):(acc??0n))}

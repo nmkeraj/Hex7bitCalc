@@ -39,6 +39,7 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 .prow2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:4px 0 12px;align-items:center}.prow2 input{margin:0!important;min-width:0}
 .pbox{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) auto auto auto;gap:4px;align-items:center;margin:4px 0}.pbox .prow,.pbox .prow2{display:contents}.pbox .prow button{order:5}.pbox input{font-size:16px;padding:3px 6px;margin:0!important;min-width:0}.pbox button.mini{font-size:11px;padding:3px 6px}
 .cp{display:flex;flex-direction:column;gap:4px}
+#expr{outline:none;caret-color:transparent;-webkit-user-select:text;user-select:text}
 @media(min-width:760px){.app.lefty{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.app.lefty>.card:first-child{order:0}}
 </style>
 <link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hex7"><meta name="theme-color" content="#2563eb"><link rel="apple-touch-icon" href="icon-180.png">
@@ -47,15 +48,15 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 <div class="app">
 <div class="card">
 <h1>7-Bit Hex Calculator</h1>
-<div class="expr" id="expr"></div>
-<div class="mainrow"><div class="cp"><button class="mini" id="cpr">Copy</button><button class="mini" id="pst">Paste</button></div><div class="main" id="main">00</div></div>
+<div class="expr" id="expr" contenteditable="true" inputmode="none" spellcheck="false" autocorrect="off" autocapitalize="off"></div>
+<div class="mainrow"><div class="cp"><button class="mini" id="pst">Paste</button><button class="mini" id="cpr">Copy</button></div><div class="main" id="main">00</div></div>
 <div class="sub" id="hexr"></div>
 <div class="sub" id="dec"></div>
 <div class="sub" id="bin"></div>
 
 <div class="status" id="st"></div>
 <div class="pad" id="pad"></div>
-<div class="hint">Each byte holds 00–7F; overflow carries left (value = Σ byte × 128ⁿ). Keyboard: 0–9, A–F, Space, + − * /, Enter, Backspace, Esc, Ctrl+C / Ctrl+V to copy and paste.</div>
+<div class="hint">Each byte holds 00–7F; overflow carries left (value = Σ byte × 128ⁿ). Keyboard: 0–9, A–F, Space, + − * /, Enter, Backspace, Esc, Ctrl+C / Ctrl+V to copy and paste. Touch and hold (or right-click) the entry line for Cut, Copy and Paste.</div>
 </div>
 <div class="card">
 <button class="mini" id="swp" style="margin-bottom:4px">⇄ Swap sides</button>
@@ -125,7 +126,7 @@ function chkOf(v){const s=bytes(v).reduce((a,b)=>a+b,0);return (128-s%128)%128}
 const $=id=>document.getElementById(id);
 function render(){
 const part=cur.length>1&&cur[cur.length-1].length===1;/* half-typed byte after a space: show it as typed */
-$('expr').textContent=toks.map(fmtT).concat(cur.length?[cur.map((b,i)=>b===''||(part&&i===cur.length-1)?b:b.padStart(2,'0')).join(' ')]:[]).join(' ')||'\u00a0';
+{const et=toks.map(fmtT).concat(cur.length?[cur.map((b,i)=>b===''||(part&&i===cur.length-1)?b:b.padStart(2,'0')).join(' ')]:[]).join(' ')||(acc===null?'0':'\u00a0');if($('expr').textContent!==et)$('expr').textContent=et}
 let v;
 if(cur.length)v=num(cur);else{const l=toks.length?toks[toks.length-1]:null;
 v=l&&!isOp(l)?val(l):(l&&toks.length>1?val(toks[toks.length-2]):(acc??0n))}
@@ -220,6 +221,12 @@ pasteText(s)};
 const inField=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA');
 document.addEventListener('paste',e=>{if(inField(e.target))return;const s=e.clipboardData&&(e.clipboardData.getData('text/plain')||e.clipboardData.getData('text'));
 if(s!=null){e.preventDefault();pasteText(s)}});
+/* entry line: the phone's own Cut / Copy / Paste menu (touch and hold), right-click on a computer.
+   It looks the same as before and can't be typed into directly. Cut = copy the entry, then clear it */
+$('expr').addEventListener('beforeinput',e=>e.preventDefault());
+$('expr').addEventListener('drop',e=>e.preventDefault());
+$('expr').addEventListener('cut',e=>{e.preventDefault();const t=String(getSelection()||'')||$('expr').textContent.trim();
+if(e.clipboardData)e.clipboardData.setData('text/plain',t);press('clr')});
 document.addEventListener('copy',e=>{if(inField(e.target)||String(getSelection()||''))return;
 if(e.clipboardData){e.clipboardData.setData('text/plain',$('main').textContent);e.preventDefault();const b=$('cpr'),o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}});
 $('clr').onclick=()=>{hist=[];try{localStorage.removeItem('h7')}catch(e){}render()};

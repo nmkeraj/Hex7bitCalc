@@ -39,6 +39,7 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 .prow2{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;margin:4px 0 12px;align-items:center}.prow2 input{margin:0!important;min-width:0}
 .pbox{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) auto auto auto;gap:4px;align-items:center;margin:4px 0}.pbox .prow,.pbox .prow2{display:contents}.pbox .prow button{order:5}.pbox input{font-size:16px;padding:3px 6px;margin:0!important;min-width:0}.pbox button.mini{font-size:11px;padding:3px 6px}
 .cp{display:flex;flex-direction:column;gap:4px}
+#main{caret-color:transparent;outline:none;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 @media(min-width:760px){.app.lefty{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.app.lefty>.card:first-child{order:0}}
 </style>
 <link rel="manifest" href="manifest.json"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hex7"><meta name="theme-color" content="#2563eb"><link rel="apple-touch-icon" href="icon-180.png">
@@ -48,7 +49,7 @@ button.mini{font:12px system-ui;padding:3px 8px;border-radius:8px}.mainrow{displ
 <div class="card">
 <h1>7-Bit Hex Calculator</h1>
 <div class="expr" id="expr"></div>
-<div class="mainrow"><div class="cp"><button class="mini" id="cpr">Copy</button><button class="mini" id="pst">Paste</button></div><div class="main" id="main">00</div></div>
+<div class="mainrow"><div class="cp"><button class="mini" id="cpr">Copy</button><button class="mini" id="pst">Paste</button></div><div class="main" id="main" contenteditable="true" inputmode="none" spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="Entry (touch and hold to paste)">00</div></div>
 <div class="sub" id="hexr"></div>
 <div class="sub" id="dec"></div>
 <div class="sub" id="bin"></div>
@@ -219,6 +220,10 @@ pasteText(s)};
 const inField=t=>t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA');
 document.addEventListener('paste',e=>{if(inField(e.target))return;const s=e.clipboardData&&e.clipboardData.getData('text');
 if(s!=null){e.preventDefault();pasteText(s)}});
+/* the display takes paste from the phone's touch-and-hold menu (and right-click), but can't be typed into directly */
+$('main').addEventListener('beforeinput',e=>e.preventDefault());
+$('main').addEventListener('drop',e=>e.preventDefault());
+$('main').addEventListener('cut',e=>{e.preventDefault();if(e.clipboardData)e.clipboardData.setData('text/plain',$('main').textContent)});
 document.addEventListener('copy',e=>{if(inField(e.target)||String(getSelection()||''))return;
 if(e.clipboardData){e.clipboardData.setData('text/plain',$('main').textContent);e.preventDefault();const b=$('cpr'),o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}});
 $('clr').onclick=()=>{hist=[];try{localStorage.removeItem('h7')}catch(e){}render()};

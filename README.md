@@ -12,7 +12,7 @@ Version **v1.0.0** · Author: **nmkeraj**
 - Shows Hex, Decimal and Checksum for both what you type and the result.
 - Supports `+`, `−`, `×`, `÷` (multiply and divide first).
 - Press `=` again to repeat the last operation (like a normal calculator).
-- Copy and Paste buttons for the main entry (also Ctrl+C / Ctrl+V). Paste works like typing: `7F01` is a hex number (= `01 7E 01`), `7F 01` is two 7-bit bytes. Also accepts `0x7F`, `7Fh`, commas and sums like `02+01`.
+- Copy and Paste for the main entry: buttons, touch and hold on the display (phone), right-click, or Ctrl+C / Ctrl+V. Paste works like typing: `7F01` is a hex number (= `01 7E 01`), `7F 01` is two 7-bit bytes. Also accepts `0x7F`, `7Fh`, commas and sums like `02+01`.
 - History tape, 3 presets, and a swap-sides button.
 - SysEx checksum tool for Roland-style messages.
 - Light and dark theme, following your device setting.

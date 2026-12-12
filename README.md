@@ -12,7 +12,7 @@ Version **v1.0.0** · Author: **nmkeraj**
 - Shows Hex, Decimal and Checksum for both what you type and the result.
 - Supports `+`, `−`, `×`, `÷` (multiply and divide first).
 - Press `=` again to repeat the last operation (like a normal calculator).
-- Entry line with a cursor: tap it to place the cursor, touch and hold to paste (the phone's usual menu). Keypad and Paste insert at the cursor. Copy button (and Ctrl+C / Ctrl+V). `7F01` is a hex number (= `01 7E 01`), `7F 01` is two 7-bit bytes. Also accepts `0x7F`, `7Fh`, commas and sums like `02+01`.
+- Entry line with a cursor: tap it to place the cursor, touch and hold to paste (the phone's usual menu). Keypad and Paste insert at the cursor. Copy button (and Ctrl+C / Ctrl+V). No spaces = hex number (`7F01` = `01 7E 01`, `12345` = `12345h`). With spaces = 7-bit bytes. No space is allowed after a group of 3+ digits (`636 366` becomes `636366`), and after a space a group has at most 2 digits (`12 345` becomes `12 34 5`). Pasted `0x7F01` or `12345h` show without the `0x`/`h`; inside a spaced entry they are written as their 7-bit bytes (`F0 12345h` → `F0 04 46 45`). Commas and sums like `02+01` work too.
 - History tape, 3 presets, and a swap-sides button.
 - SysEx checksum tool for Roland-style messages.
 - Light and dark theme, following your device setting.

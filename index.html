@@ -162,8 +162,8 @@ function copyTxt(s,btn){if(!s)return;const ok=()=>{const o=btn.textContent;btn.t
 const fb=()=>{const a=document.createElement('textarea');a.value=s;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}a.remove()};
 try{navigator.clipboard.writeText(s).then(ok,fb)}catch(e){fb()}}
 /* tidy the checksum entry: hex pairs split by single spaces; a lone digit followed by a space is padded (40 0 7F -> 40 00 7F) */
-function chkNorm(s){const g=s.split(/\s+/).filter(Boolean).flatMap(x=>x.match(/x|[0-9a-f]{1,2}/gi)||[]),sp=/\s$/.test(s);
-return g.map((x,j)=>(x.length===1&&!/x/i.test(x)&&(j<g.length-1||sp)?'0'+x:x).toUpperCase()).join(' ')+(sp&&g.length?' ':'')}
+function chkNorm(s,np){/* np: no padding (while deleting, so a 0 can be removed) */const g=s.split(/\s+/).filter(Boolean).flatMap(x=>x.match(/x|[0-9a-f]{1,2}/gi)||[]),sp=/\s$/.test(s);
+return g.map((x,j)=>(!np&&x.length===1&&!/x/i.test(x)&&(j<g.length-1||sp)?'0'+x:x).toUpperCase()).join(' ')+(sp&&g.length?' ':'')}
 function chkRun(ev){chkMsg=chkByte='';const o=$('cout'),i=$('cin');
 if(/[^0-9a-fx\s]/i.test(i.value)){const pos=i.selectionStart,bad=i.value.slice(0,pos).replace(/[0-9a-fx\s]/gi,'').length;
 i.value=i.value.replace(/[^0-9a-fx\s]/gi,'');try{i.setSelectionRange(pos-bad,pos-bad)}catch(e){}}
@@ -172,9 +172,9 @@ const raw=i.value.replace(/\s+/g,'');
 const t=i.value.split(/\s+/).filter(Boolean).flatMap(g=>g.match(/x|[0-9a-f]{1,2}/gi)||[]);
 if(!t.length){o.textContent='';return}
 if(/[^0-9a-fx]/i.test(raw)){o.textContent='Invalid character (use 0-9, A-F, x)';return}
-{const f=chkNorm(i.value);
+{const np=!!ev&&/^delete/.test(ev.inputType||''),f=chkNorm(i.value,np);
 if(f!==i.value){const pos=i.selectionStart,nx=/\s/.test(i.value[pos]||'');
-const q=Math.max(0,chkNorm(i.value.slice(0,pos)+(nx?' ':'')).length-(nx?1:0));
+const q=np?chkNorm(i.value.slice(0,pos),np).length:Math.max(0,chkNorm(i.value.slice(0,pos)+(nx?' ':''),np).length-(nx?1:0));
 i.value=f;try{i.setSelectionRange(q,q)}catch(e){}}}
 if(t.filter(x=>/^x$/i.test(x)).length>1){o.textContent='Use only one x';return}
 let term=false;if(/^f7$/i.test(t[t.length-1])){t.pop();term=true}
@@ -238,9 +238,9 @@ const v=document.createElement('input');v.placeholder='value e.g. 01 00';v.setAt
 const u=document.createElement('button');u.className='mini';u.textContent='Use';u.disabled=p.v==='';
 const s=document.createElement('button');s.className='mini';s.textContent='Save';s.title='Save current display';
 v.autocapitalize='characters';v.autocomplete='off';v.setAttribute('autocorrect','off');v.spellcheck=false;
-v.oninput=()=>{const pos=v.selectionStart;
+v.oninput=e=>{const pos=v.selectionStart,np=/^delete/.test(e&&e.inputType||'');/* np: no padding while deleting, so a 0 can be removed */
 const cl=x=>{const m=/^\s*-/.test(x)?'-':'';return m+cl1(x)};
-const cl1=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */const r=g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ').split(' ');/* a lone digit followed by a space gets its 0 (A A = 0A A), like the checksum line */return r.map((t,i)=>t.length===1&&i<r.length-1?'0'+t:t).join(' ')};
+const cl1=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */const r=g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ').split(' ');/* a lone digit followed by a space gets its 0 (A A = 0A A), like the checksum line */return r.map((t,i)=>!np&&t.length===1&&i<r.length-1?'0'+t:t).join(' ')};
 const f=cl(v.value);
 if(f!==v.value){const q=cl(v.value.slice(0,pos)).length;v.value=f;try{v.setSelectionRange(q,q)}catch(e){}}
 const t=f.replace('-','').split(' ').filter(Boolean);

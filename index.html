@@ -188,6 +188,14 @@ const hi=t.slice(sk,xi).some(x=>parseInt(x,16)>127);if(term)t.push('F7');
 chkMsg=t.map(x=>(x.length===1?'0'+x:x).toUpperCase()).join(' ');chkByte=hx(c);
 o.textContent='Sum: '+s.toString(16).toUpperCase()+' ('+s+') \u00b7 Checksum: '+hx(c)+'  \u2192  '+t.map(x=>(x.length===1?'0'+x:x).toUpperCase()).join(' ')+(hi?'  (byte above 7F in data)':'')}
 $('cin').oninput=$('csk').oninput=chkRun;
+/* preset value box tidy-up; np: no padding (while deleting, so a 0 can be removed) */
+function preClean(x,np){const m=/^\s*-/.test(x)?'-':'';x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return m+x;if(g[0].length>2)return m+g.join('');/* grouping: 12 3456 = 12 34 56 */const r=g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ').split(' ');/* a lone digit followed by a space gets its 0 (A A = 0A A), like the checksum line */return m+r.map((t,i)=>!np&&t.length===1&&i<r.length-1?'0'+t:t).join(' ')}
+/* Backspace on a space that the tidy-up would only put back: just step over it
+   (as Windows does). Done before the edit, so iPhone keeps the cursor right. */
+function skipSpace(el,norm){el.addEventListener('beforeinput',e=>{if(e.inputType!=='deleteContentBackward')return;
+const a=el.selectionStart,z=el.selectionEnd,s=el.value;if(a!==z||!a||s[a-1]!==' ')return;
+if(norm(s.slice(0,a-1)+s.slice(a))===s){e.preventDefault();el.setSelectionRange(a-1,a-1)}})}
+skipSpace($('cin'),x=>chkNorm(x,true));
 $('cclr').onclick=()=>{chkMsg=chkByte='';$('cin').value='';$('cout').textContent='';$('cin').focus()};
 $('ccpy').onclick=e=>copyTxt(chkMsg,e.target);
 $('cpr').onclick=e=>copyTxt($('main').textContent,e.target);
@@ -237,10 +245,9 @@ const x=document.createElement('button');x.className='mini';x.textContent='\u00d
 const v=document.createElement('input');v.placeholder='value e.g. 01 00';v.setAttribute('aria-label','Preset value (hex bytes)');v.value=p.v===''?'':fmtV(B(p.v));
 const u=document.createElement('button');u.className='mini';u.textContent='Use';u.disabled=p.v==='';
 const s=document.createElement('button');s.className='mini';s.textContent='Save';s.title='Save current display';
-v.autocapitalize='characters';v.autocomplete='off';v.setAttribute('autocorrect','off');v.spellcheck=false;
+skipSpace(v,x=>preClean(x,true));v.autocapitalize='characters';v.autocomplete='off';v.setAttribute('autocorrect','off');v.spellcheck=false;
 v.oninput=e=>{const pos=v.selectionStart,np=/^delete/.test(e&&e.inputType||'');/* np: no padding while deleting, so a 0 can be removed */
-const cl=x=>{const m=/^\s*-/.test(x)?'-':'';return m+cl1(x)};
-const cl1=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */const r=g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ').split(' ');/* a lone digit followed by a space gets its 0 (A A = 0A A), like the checksum line */return r.map((t,i)=>!np&&t.length===1&&i<r.length-1?'0'+t:t).join(' ')};
+const cl=x=>preClean(x,np);
 const f=cl(v.value);
 if(f!==v.value){const q=cl(v.value.slice(0,pos)).length;v.value=f;try{v.setSelectionRange(q,q)}catch(e){}}
 const t=f.replace('-','').split(' ').filter(Boolean);

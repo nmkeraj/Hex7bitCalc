@@ -119,9 +119,6 @@ function useResult(s){const v=B(s);err='';fresh=false;
 if(toks.length&&!isOp(toks[toks.length-1]))toks.pop();/* replace a value already reused here */
 if(toks.length){cur=[];if(v<0n)toks.push({v});else cur=bytes(v).map(hx)}/* replaces only the number being typed; keeps the minus sign */
 else{toks=[];cur=[];acc=v}}
-function restore(t){toks=t.map(x=>isOp(x)?x:{v:B(x)});cur=[];acc=null;err='';
-const l=toks[toks.length-1];if(l&&!isOp(l)){toks.pop();cur=bytes(l.v).map(hx)}}
-let chkOn=false;
 function chkOf(v){const s=bytes(v).reduce((a,b)=>a+b,0);return (128-s%128)%128}
 const $=id=>document.getElementById(id);
 function render(){
@@ -130,16 +127,14 @@ const part=cur.length>1&&cur[cur.length-1].length===1;/* half-typed byte after a
 let v;
 if(cur.length)v=num(cur);else{const l=toks.length?toks[toks.length-1]:null;
 v=l&&!isOp(l)?val(l):(l&&toks.length>1?val(toks[toks.length-2]):(acc??0n))}
-const bs=bytes(v);curV=v;window.curV=v;
+const bs=bytes(v);curV=v;
 /* half-typed byte: show the finished bytes (keeping leading 00) plus the digit typed so far */
 $('main').textContent=(v<0n?'-':'')+(part?bytes(num(cur.slice(0,-1))).map(hx).concat(cur[cur.length-1]):bs.map(hx)).join(' ');
 $('hexr').textContent='Hex: '+(v<0n?'-':'')+(v<0n?-v:v).toString(16).toUpperCase();
 $('dec').textContent='Decimal: '+v.toString();
 $('bin').textContent='Checksum: '+hx(chkOf(v));
-
-const over=false;
-$('main').classList.toggle('bad',over||!!err);
-$('st').textContent=err||(over?'Byte above 7F entered — carried into next byte':'');
+$('main').classList.toggle('bad',!!err);
+$('st').textContent=err;
 const h=$('hist');h.textContent='';
 if(!hist.length){const e=document.createElement('div');e.className='empty';e.textContent='No calculations yet';h.appendChild(e)}
 hist.forEach(x=>{const r=document.createElement('div');r.className='row';

@@ -333,7 +333,7 @@ def settings_path():
 
 
 def load_settings():
-    data = {'hist': [], 'presets': [], 'calc_left': False}
+    data = {'hist': [], 'presets': [], 'calc_left': False, 'panel_open': False}
     try:
         with open(settings_path(), 'r', encoding='utf-8') as f:
             raw = json.load(f)
@@ -354,6 +354,7 @@ def load_settings():
     while len(data['presets']) < PRESET_COUNT:
         data['presets'].append({'n': '', 'v': ''})
     data['calc_left'] = bool(raw.get('calc_left', False))
+    data['panel_open'] = bool(raw.get('panel_open', False))   # side panel hidden by default
     return data
 
 
@@ -463,6 +464,10 @@ class App:
         self.hist_card = self.card()
         self.build_calc(self.calc_card)
         self.build_hist(self.hist_card)
+        # thin button on the calculator's edge, on the side panel's side:
+        # shows / hides the side panel
+        self.edge = self.button(self.outer, '', self.toggle_panel, 'mini',
+                                font=(SANS, 9), width=1)
         self.layout()
 
         root.bind('<Key>', self.on_key)
@@ -471,10 +476,9 @@ class App:
         root.minsize(root.winfo_reqwidth(), 480)
         self.centre()
 
-    def centre(self):
-        """Open the window in the middle of the screen (above the taskbar)."""
+    def work_area(self):
+        """Screen area above the taskbar: (x, y, width, height)."""
         root = self.root
-        root.update_idletasks()
         sx, sy = 0, 0
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         try:
@@ -485,14 +489,26 @@ class App:
                 sx, sy, sw, sh = r.left, r.top, r.right - r.left, r.bottom - r.top
         except Exception:
             pass
+        return sx, sy, sw, sh
+
+    def need_height(self):
+        """Window height needed to show both cards, even while the panel is hidden."""
+        return max(self.calc_card.winfo_reqheight(), self.hist_card.winfo_reqheight()) + 32
+
+    def centre(self):
+        """Open the window in the middle of the screen (above the taskbar)."""
+        root = self.root
+        root.update_idletasks()
+        sx, sy, sw, sh = self.work_area()
         avail = sh - 40                            # leave room for the title bar
-        if root.winfo_reqheight() > avail:
+        if self.need_height() > avail:
             # small screen (e.g. 1366x768 laptop): drop the hint line and use
             # flatter keys so nothing is cut off at the bottom
             self.hint.pack_forget()
             for b in self.keybtns:
                 b.grid_configure(ipady=2, pady=3)
             root.update_idletasks()
+            root.minsize(root.winfo_reqwidth(), 480)   # the hint no longer sets the width
         w = min(max(root.winfo_reqwidth(), root.minsize()[0]), sw)
         h = min(root.winfo_reqheight(), avail)
         x = sx + max(0, (sw - w) // 2)
@@ -532,15 +548,50 @@ class App:
                         highlightbackground=p['line'], highlightcolor=p['acc'])
 
     def layout(self):
-        for w in (self.calc_card, self.hist_card):
+        for w in (self.calc_card, self.hist_card, self.edge):
             w.grid_forget()
-        left = self.settings['calc_left']
-        first, second = (self.calc_card, self.hist_card) if left else (self.hist_card, self.calc_card)
-        wcalc, whist = 3, 2
-        self.outer.columnconfigure(0, weight=wcalc if left else whist, uniform='')
-        self.outer.columnconfigure(1, weight=whist if left else wcalc, uniform='')
-        first.grid(row=0, column=0, sticky='nsew', padx=(0, 8))
-        second.grid(row=0, column=1, sticky='nsew', padx=(8, 0))
+        calc_left = self.settings['calc_left']      # True: side panel on the right
+        opened = self.settings['panel_open']
+        if calc_left:
+            order = [self.calc_card, self.edge, self.hist_card]
+        else:
+            order = [self.hist_card, self.edge, self.calc_card]
+        if not opened:
+            order.remove(self.hist_card)
+        weight = {self.calc_card: 3, self.hist_card: 2, self.edge: 0}
+        for col in range(3):
+            self.outer.columnconfigure(col, weight=0, uniform='')
+        for col, w in enumerate(order):
+            self.outer.columnconfigure(col, weight=weight[w])
+            if w is self.edge:
+                w.grid(row=0, column=col, sticky='ns', padx=6)
+            else:
+                w.grid(row=0, column=col, sticky='nsew')
+        # arrow points the way the panel will move: out when hidden, back when shown
+        out = '\u25b6' if calc_left else '\u25c0'
+        back = '\u25c0' if calc_left else '\u25b6'
+        self.edge.config(text=back if opened else out)
+
+    def toggle_panel(self):
+        """Show or hide the side panel, widening or narrowing the window by its width."""
+        root = self.root
+        root.update_idletasks()
+        m = re.match(r'(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)', root.geometry())
+        oldw, h, x, y = (int(g) for g in m.groups())
+        old_req = root.winfo_reqwidth()
+        self.settings['panel_open'] = not self.settings['panel_open']
+        self.persist()
+        self.layout()
+        root.update_idletasks()
+        req = root.winfo_reqwidth()
+        root.minsize(req, 480)
+        sx, sy, sw, sh = self.work_area()
+        w = min(max(req, oldw + req - old_req), sw)
+        h = max(h, min(root.winfo_reqheight(), sh - 40))
+        if not self.settings['calc_left']:
+            x -= w - oldw                           # panel on the left: keep the calculator still
+        x = max(sx, min(x, sx + sw - w))
+        root.geometry('%dx%d+%d+%d' % (w, h, x, y))
 
     # -- calculator card ----------------------------------------------------
     def build_calc(self, c):

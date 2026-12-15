@@ -279,11 +279,13 @@ class Calc:
     def expr_text(self):
         parts = [fmt_t(x) for x in self.toks]
         if self.cur:
-            part = self.partial()
-            parts.append(' '.join(b if b == '' or (part and i == len(self.cur) - 1)
-                                  else b.rjust(2, '0')
+            # finished bytes get their 0 (3 then space = 03),
+            # the byte being typed is shown as typed (same as the phone version)
+            last = len(self.cur) - 1
+            parts.append(' '.join(b.rjust(2, '0') if i < last else b
                                   for i, b in enumerate(self.cur)))
-        return ' '.join(p for p in parts if p != '')
+        text = ' '.join(p for p in parts if p != '')
+        return text or ('0' if self.acc is None else '')
 
     def partial(self):
         """True while the second digit of a byte after a space is awaited."""

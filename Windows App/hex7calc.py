@@ -599,6 +599,28 @@ class App:
         b.bind('<Leave>', lambda e: b.config(bg=bg))
         return b
 
+    @staticmethod
+    def bs_range(s, a):
+        """Backspace never costs a press on a space between bytes: it skips
+        the space and deletes the digit before it; emptying the last byte also
+        drops the space before it (0A 0A clears in 4 presses). Same as the phone."""
+        if a < 1:
+            return None
+        if s[a - 1] == ' ':
+            return (a - 2, a - 1) if a >= 2 and s[a - 2] != ' ' and s[a:].strip() else None
+        return (a - 2, a) if a == len(s) and a >= 2 and s[a - 2] == ' ' else None
+
+    def smart_back(self, e):
+        w = e.widget
+        if w.selection_present():
+            return None
+        r = self.bs_range(w.get(), w.index('insert'))
+        if not r:
+            return None
+        w.icursor(r[0])
+        w.delete(r[0], r[1])
+        return 'break'
+
     def entry(self, parent, var, width=10, font=None):
         p = self.pal
         return tk.Entry(parent, textvariable=var, width=width, bg=p['field'],
@@ -728,6 +750,7 @@ class App:
         self._chk_last = ''
         self.cin = self.entry(b, self.cvar, font=(MONO, 12))
         self.cin.pack(fill='x', ipady=4)
+        self.cin.bind('<BackSpace>', self.smart_back)
         self.cvar.trace_add('write', lambda *a: self.chk_update(True))
 
         r = tk.Frame(b, bg=p['card'])
@@ -792,6 +815,7 @@ class App:
         ne.pack(side='left', ipady=3)
         ve = self.entry(row, vvar, width=14, font=(MONO, 11))
         ve.pack(side='left', padx=6, ipady=3, fill='x', expand=True)
+        ve.bind('<BackSpace>', self.smart_back)
         use = self.button(row, 'Use', lambda: self.preset_use(i), 'mini', padx=8, pady=2)
         use.pack(side='left')
         sav = self.button(row, 'Save', lambda: self.preset_save(i), 'mini', padx=8, pady=2)

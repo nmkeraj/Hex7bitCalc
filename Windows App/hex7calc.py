@@ -94,17 +94,18 @@ def eval_t(t):
     return r
 
 
-def chk_norm(text):
+def chk_norm(text, pad=True):
     """Tidy the checksum entry: hex pairs split by single spaces; a lone digit
-    followed by a space is padded (40 0 7F -> 40 00 7F)."""
+    followed by a space is padded (40 0 7F -> 40 00 7F). pad=False while
+    deleting, so a 0 can be removed."""
     t = [x for g in text.split() for x in re.findall(r'x|[0-9a-f]{1,2}', g, re.I)]
     sp = bool(re.search(r'\s$', text))
-    out = ' '.join(('0' + x if len(x) == 1 and x.lower() != 'x' and (i < len(t) - 1 or sp)
+    out = ' '.join(('0' + x if pad and len(x) == 1 and x.lower() != 'x' and (i < len(t) - 1 or sp)
                     else x).upper() for i, x in enumerate(t))
     return out + (' ' if sp and t else '')
 
 
-def chk_run(text, skip):
+def chk_run(text, skip, pad=True):
     """SysEx checksum tool.
 
     Returns (formatted_text_or_None, output_line, full_message).
@@ -117,7 +118,7 @@ def chk_run(text, skip):
         return None, '', ''
     if re.search(r'[^0-9a-fx]', raw, re.I):
         return None, 'Invalid character (use 0-9, A-F, x)', ''
-    norm = chk_norm(text)
+    norm = chk_norm(text, pad)
     if sum(1 for x in t if x.lower() == 'x') > 1:
         return norm, 'Use only one x', ''
     term = False
@@ -724,6 +725,7 @@ class App:
         f.pack(fill='x', pady=(12, 0))
         b = f.body
         self.cvar = tk.StringVar()
+        self._chk_last = ''
         self.cin = self.entry(b, self.cvar, font=(MONO, 12))
         self.cin.pack(fill='x', ipady=4)
         self.cvar.trace_add('write', lambda *a: self.chk_update(True))
@@ -815,8 +817,9 @@ class App:
         self.preset_check(i, save=False)
 
     @staticmethod
-    def preset_clean(x):
-        """Keep only hex digits and single spaces; group 12 3456 as 12 34 56."""
+    def preset_clean(x, pad=True):
+        """Keep only hex digits and single spaces; group 12 3456 as 12 34 56.
+        pad=False while deleting, so a 0 can be removed."""
         neg = '-' if re.match(r'\s*-', x) else ''
         x = re.sub(r'[^0-9a-fA-F ]', '', x).upper().lstrip(' ')
         x = re.sub(r' {2,}', ' ', x)
@@ -831,7 +834,7 @@ class App:
                 # a lone digit followed by a space gets its 0 (A A = 0A A),
                 # like the checksum line
                 r = x.split(' ')
-                x = ' '.join('0' + t if len(t) == 1 and i < len(r) - 1 else t
+                x = ' '.join('0' + t if pad and len(t) == 1 and i < len(r) - 1 else t
                              for i, t in enumerate(r))
         return neg + x
 
@@ -839,14 +842,17 @@ class App:
         p = self.pal
         rec = self.pre[i]
         raw = rec['v'].get()
-        f = self.preset_clean(raw)
+        # no padding while deleting (A A -> 0A A, but 0| A stays 0 A)
+        pad = len(raw) >= len(rec.get('last', ''))
+        f = self.preset_clean(raw, pad)
         if f != raw:
             ve = rec['ve']
-            pos = self.preset_clean(raw[:ve.index('insert')])
+            pos = self.preset_clean(raw[:ve.index('insert')], pad)
             self._lock = True
             rec['v'].set(f)
             self._lock = False
-            ve.icursor(len(pos))
+            # Tk moves the cursor after the trace returns: place it once Tk is done
+            self.root.after_idle(lambda: ve.icursor(len(pos)))
         t = f.replace('-', '').split()
         ok = True
         if not t:
@@ -858,6 +864,7 @@ class App:
             self.settings['presets'][i]['v'] = str(-v if f.startswith('-') else v)
             rec['ve'].config(highlightbackground=p['line'])
         rec['use'].config(state='normal' if ok else 'disabled')
+        rec['last'] = rec['v'].get()
         if save:
             self.persist()
 
@@ -1022,6 +1029,8 @@ class App:
         except ValueError:
             skip = 0
         text = self.cvar.get()
+        # no padding while deleting, so a 0 can be removed (40 00 -> 40 0)
+        pad = not (from_text and len(text) < len(self._chk_last))
         if from_text and re.search(r'[^0-9a-fxA-FX\s]', text):
             pos = self.cin.index('insert')
             bad = len(re.sub(r'[0-9a-fxA-FX\s]', '', text[:pos]))
@@ -1030,19 +1039,23 @@ class App:
             self.cvar.set(text)
             self._lock = False
             self.set_cursor(pos - bad)
-        norm, out, msg = chk_run(text, skip)
+        norm, out, msg = chk_run(text, skip, pad)
         if from_text and norm is not None and norm != text:
             # keep the cursor after the same character: tidy the text before it
             # the same way (a space right after the cursor counts, so 0| 7F -> 00| 7F)
             pos = self.cin.index('insert')
             nx = pos < len(text) and text[pos].isspace()
-            q = max(0, len(chk_norm(text[:pos] + (' ' if nx else ''))) - (1 if nx else 0))
+            if pad:
+                q = max(0, len(chk_norm(text[:pos] + (' ' if nx else ''))) - (1 if nx else 0))
+            else:
+                q = len(chk_norm(text[:pos], False))
             self._lock = True
             self.cvar.set(norm)
             self._lock = False
             self.set_cursor(q)
         self.chk_msg = msg
         self.cout.config(text=out)
+        self._chk_last = self.cvar.get()
 
     def set_cursor(self, q):
         # Tk moves the cursor after the text variable trace returns, so
@@ -1051,6 +1064,7 @@ class App:
 
     def chk_clear(self):
         self.chk_msg = ''
+        self._chk_last = ''
         self._lock = True
         self.cvar.set('')
         self._lock = False

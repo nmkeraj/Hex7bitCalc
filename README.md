@@ -51,7 +51,7 @@ Open it once while online. After that it works offline.
 1. Go to [Releases](../../releases) and download `Hex7Calc.exe` (zip it first if your mail or chat app blocks `.exe` files).
 2. Windows may show "Windows protected your PC". Click **More info → Run anyway**.
 
-The side panel (Checksum, Presets, History, About) starts hidden. Click the small ‹ / › button half-way down the calculator's edge to show or hide it. The app remembers which side the panel is on (**⇄ Swap sides**) and whether it was open.
+The side panel (Checksum, Presets, History, About) starts hidden. Click the small ‹ / › button on the calculator's edge, half-way down, to show or hide it. The app remembers which side the panel is on (**⇄ Swap sides**) and whether it was open.
 
 To build it yourself you need Python from python.org (tick **Add python.exe to PATH**). All the Windows files are in the [`Windows App`](Windows%20App) folder. Download the repo (**Code → Download ZIP**), unzip it, open the `Windows App` folder and run `build_exe.bat`. It makes `Hex7Calc.exe` in the same folder. To try it without building, run `run_without_building.bat`.
 

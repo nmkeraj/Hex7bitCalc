@@ -464,10 +464,11 @@ class App:
         self.hist_card = self.card()
         self.build_calc(self.calc_card)
         self.build_hist(self.hist_card)
-        # small chevron half-way down the calculator's edge, on the side
-        # panel's side: shows / hides the side panel
-        self.edge = self.button(self.outer, '', self.toggle_panel, 'mini',
-                                font=(SANS, 14, 'bold'), width=1, padx=4, pady=6)
+        # small chevron sitting on the calculator card's border, half-way down,
+        # on the side panel's side: shows / hides the side panel
+        self.edge = self.button(root, '', self.toggle_panel, 'mini',
+                                font=(SANS, 11, 'bold'), width=1, padx=1, pady=4)
+        self.edge.config(highlightthickness=1, highlightbackground=self.pal['line'])
         self.layout()
 
         root.bind('<Key>', self.on_key)
@@ -548,25 +549,24 @@ class App:
                         highlightbackground=p['line'], highlightcolor=p['acc'])
 
     def layout(self):
-        for w in (self.calc_card, self.hist_card, self.edge):
+        for w in (self.calc_card, self.hist_card):
             w.grid_forget()
         calc_left = self.settings['calc_left']      # True: side panel on the right
         opened = self.settings['panel_open']
-        if calc_left:
-            order = [self.calc_card, self.edge, self.hist_card]
-        else:
-            order = [self.hist_card, self.edge, self.calc_card]
+        order = [self.calc_card, self.hist_card] if calc_left else [self.hist_card, self.calc_card]
         if not opened:
             order.remove(self.hist_card)
-        weight = {self.calc_card: 3, self.hist_card: 2, self.edge: 0}
-        for col in range(3):
+        weight = {self.calc_card: 3, self.hist_card: 2}
+        for col in range(2):
             self.outer.columnconfigure(col, weight=0, uniform='')
         for col, w in enumerate(order):
             self.outer.columnconfigure(col, weight=weight[w])
-            if w is self.edge:
-                w.grid(row=0, column=col, padx=6)       # centred vertically
-            else:
-                w.grid(row=0, column=col, sticky='nsew')
+            gap = (0, 8) if col == 0 and len(order) == 2 else (8, 0) if col == 1 else 0
+            w.grid(row=0, column=col, sticky='nsew', padx=gap)
+        # the chevron sits on the card's border, half inside and half outside
+        self.edge.place(in_=self.calc_card, relx=1.0 if calc_left else 0.0,
+                        rely=0.5, anchor='center', bordermode='outside')
+        self.edge.lift()
         # arrow points the way the panel will move: out when hidden, back when shown
         out = '\u203a' if calc_left else '\u2039'      # \u203a / \u2039 chevrons
         back = '\u2039' if calc_left else '\u203a'

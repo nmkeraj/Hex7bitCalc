@@ -464,10 +464,10 @@ class App:
         self.hist_card = self.card()
         self.build_calc(self.calc_card)
         self.build_hist(self.hist_card)
-        # thin button on the calculator's edge, on the side panel's side:
-        # shows / hides the side panel
+        # small chevron half-way down the calculator's edge, on the side
+        # panel's side: shows / hides the side panel
         self.edge = self.button(self.outer, '', self.toggle_panel, 'mini',
-                                font=(SANS, 9), width=1)
+                                font=(SANS, 14, 'bold'), width=1, padx=4, pady=6)
         self.layout()
 
         root.bind('<Key>', self.on_key)
@@ -564,12 +564,12 @@ class App:
         for col, w in enumerate(order):
             self.outer.columnconfigure(col, weight=weight[w])
             if w is self.edge:
-                w.grid(row=0, column=col, sticky='ns', padx=6)
+                w.grid(row=0, column=col, padx=6)       # centred vertically
             else:
                 w.grid(row=0, column=col, sticky='nsew')
         # arrow points the way the panel will move: out when hidden, back when shown
-        out = '\u25b6' if calc_left else '\u25c0'
-        back = '\u25c0' if calc_left else '\u25b6'
+        out = '\u203a' if calc_left else '\u2039'      # \u203a / \u2039 chevrons
+        back = '\u2039' if calc_left else '\u203a'
         self.edge.config(text=back if opened else out)
 
     def toggle_panel(self):

@@ -527,6 +527,7 @@ class App:
 
         root.bind('<Key>', self.on_key)
         root.bind('<Control-v>', self.on_paste_key)
+        root.bind('<Button-1>', self.on_click, add='+')
         root.bind('<Control-V>', self.on_paste_key)
         self.render()
         root.update_idletasks()
@@ -629,14 +630,21 @@ class App:
         self.edge.config(text=back if opened else out)
 
     def toggle_panel(self):
-        """Show or hide the side panel, widening or narrowing the window by its width."""
+        """Show or hide the side panel."""
+        self.settings['panel_open'] = not self.settings['panel_open']
+        self.persist()
+        self.relayout()
+
+    def relayout(self):
+        """Lay the cards out again after the side panel was shown, hidden or moved:
+        the window grows or shrinks by the panel's width and moves so that the
+        calculator stays where it is on the screen."""
         root = self.root
-        root.update_idletasks()
+        root.update()
         m = re.match(r'(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)', root.geometry())
         oldw, h, x, y = (int(g) for g in m.groups())
         old_req = root.winfo_reqwidth()
-        self.settings['panel_open'] = not self.settings['panel_open']
-        self.persist()
+        calc_x = self.calc_card.winfo_rootx()
         self.layout()
         root.update_idletasks()
         req = root.winfo_reqwidth()
@@ -644,9 +652,10 @@ class App:
         sx, sy, sw, sh = self.work_area()
         w = min(max(req, oldw + req - old_req), sw)
         h = max(h, min(root.winfo_reqheight(), sh - 40))
-        if not self.settings['calc_left']:
-            x -= w - oldw                           # panel on the left: keep the calculator still
-        x = max(sx, min(x, sx + sw - w))
+        root.geometry('%dx%d+%d+%d' % (w, h, x, y))
+        root.update()
+        x += calc_x - self.calc_card.winfo_rootx()  # move back to where it was
+        x = max(sx, min(x, sx + sw - w))            # but keep the window on the screen
         root.geometry('%dx%d+%d+%d' % (w, h, x, y))
 
     # -- calculator card ----------------------------------------------------
@@ -819,6 +828,11 @@ class App:
                 x = ' '.join(t if i == 0 or len(t) <= 2 else
                              ' '.join(t[j:j + 2] for j in range(0, len(t), 2))
                              for i, t in enumerate(g))
+                # a lone digit followed by a space gets its 0 (A A = 0A A),
+                # like the checksum line
+                r = x.split(' ')
+                x = ' '.join('0' + t if len(t) == 1 and i < len(r) - 1 else t
+                             for i, t in enumerate(r))
         return neg + x
 
     def preset_check(self, i, save=True):
@@ -915,9 +929,10 @@ class App:
         self.render_hist()
 
     def swap(self):
+        """Move the side panel to the other side; the calculator stays put."""
         self.settings['calc_left'] = not self.settings['calc_left']
         self.persist()
-        self.layout()
+        self.relayout()
 
     # -- actions ------------------------------------------------------------
     def persist(self):
@@ -981,6 +996,12 @@ class App:
             s = ''
         self.calc.paste_text(s)
         self.render()
+
+    def on_click(self, e):
+        # clicking anywhere but a text box gives the keyboard back to the
+        # calculator; what was typed in the text boxes is kept
+        if e.widget.winfo_class() not in ('Entry', 'Spinbox'):
+            self.root.focus_set()
 
     def on_paste_key(self, e):
         if e.widget.winfo_class() in ('Entry', 'Spinbox'):

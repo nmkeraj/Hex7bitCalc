@@ -245,7 +245,7 @@ const s=document.createElement('button');s.className='mini';s.textContent='Save'
 v.autocapitalize='characters';v.autocomplete='off';v.setAttribute('autocorrect','off');v.spellcheck=false;
 v.oninput=()=>{const pos=v.selectionStart;
 const cl=x=>{const m=/^\s*-/.test(x)?'-':'';return m+cl1(x)};
-const cl1=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */return g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ')};
+const cl1=x=>{x=x.replace(/[^0-9a-f ]/gi,'').toUpperCase().replace(/^ +/,'').replace(/ {2,}/g,' ');const g=x.split(' ');if(g.length<2)return x;if(g[0].length>2)return g.join('');/* grouping: 12 3456 = 12 34 56 */const r=g.map((t,i)=>i&&t.length>2?t.match(/.{1,2}/g).join(' '):t).join(' ').split(' ');/* a lone digit followed by a space gets its 0 (A A = 0A A), like the checksum line */return r.map((t,i)=>t.length===1&&i<r.length-1?'0'+t:t).join(' ')};
 const f=cl(v.value);
 if(f!==v.value){const q=cl(v.value.slice(0,pos)).length;v.value=f;try{v.setSelectionRange(q,q)}catch(e){}}
 const t=f.replace('-','').split(' ').filter(Boolean);

@@ -279,11 +279,13 @@ class Calc:
     def expr_text(self):
         parts = [fmt_t(x) for x in self.toks]
         if self.cur:
-            part = self.partial()
-            parts.append(' '.join(b if b == '' or (part and i == len(self.cur) - 1)
-                                  else b.rjust(2, '0')
+            # finished bytes get their 0 (3 then space = 03),
+            # the byte being typed is shown as typed (same as the phone version)
+            last = len(self.cur) - 1
+            parts.append(' '.join(b.rjust(2, '0') if i < last else b
                                   for i, b in enumerate(self.cur)))
-        return ' '.join(p for p in parts if p != '')
+        text = ' '.join(p for p in parts if p != '')
+        return text or ('0' if self.acc is None else '')
 
     def partial(self):
         """True while the second digit of a byte after a space is awaited."""
@@ -307,6 +309,58 @@ class Calc:
         if last is not None and len(self.toks) > 1:
             return val(self.toks[-2])
         return self.acc if self.acc is not None else 0
+
+    def paste_text(self, s):
+        """Paste into the entry, same rules as the phone version: hex bytes
+        (F0 41 10, 0x7F, 7Fh, commas) and + - * / (also \u00d7 \u00f7 \u2212).
+        Pasting works like typing: 7F01 = one hex number, 7F 01 = 7-bit bytes."""
+        s = str(s or '')
+        s = s.replace('\u00d7', '*').replace('\u00f7', '/')
+        s = s.replace('\u2212', '-').replace('\u2013', '-')
+        s = re.sub(r'([+*/-])', r' \1 ', s)
+        w = [re.sub(r'^([0-9a-f]+)h$', r'\1', re.sub(r'^(0x|\$)', '', x, flags=re.I), flags=re.I)
+             for x in re.split(r'[\s,;]+', s) if x]
+        if not w:
+            self.err = 'Clipboard is empty'
+            return
+        if any(not re.fullmatch(r'[0-9a-f]+|[+*/-]', x, re.I) for x in w):
+            self.err = 'Can\u2019t paste: use hex bytes like F0 41 10'
+            return
+
+        def typed(ws):
+            # same rules as the keypad (digit / space), without touching the state
+            c = []
+            for wi, x in enumerate(ws):
+                if wi > 0 and c and c[-1] != '' and len(c[-1]) < 3:
+                    c.append('')
+                for d in x.upper():
+                    if not c:
+                        c.append(d)
+                    elif len(c) > 1 and len(c[-1]) >= 2:
+                        c.append(d)
+                    else:
+                        c[-1] += d
+            return [b for b in c if b]
+
+        # a single number, maybe negative (-01 00): use it as a value
+        if all(not is_op(x) or (i == 0 and x == '-' and len(w) > 1) for i, x in enumerate(w)):
+            if w[0] == '-':
+                self.use_result(str(-num(typed([x for x in w if not is_op(x)]))))
+                return
+        self.err = ''
+        if not is_op(w[0]):
+            self.cur = []                  # a pasted number replaces the one being typed
+        prev = False
+        for x in w:
+            if is_op(x):
+                self.oper(x)
+                prev = False
+                continue
+            if prev:
+                self.space()
+            for d in x.upper():
+                self.digit(d)
+            prev = True
 
     def press(self, c):
         """c is one of 0-9 A-F, ' ', + - * /, '=', 'BS', 'CLR'."""
@@ -333,7 +387,7 @@ def settings_path():
 
 
 def load_settings():
-    data = {'hist': [], 'presets': [], 'calc_left': False}
+    data = {'hist': [], 'presets': [], 'calc_left': False, 'panel_open': False}
     try:
         with open(settings_path(), 'r', encoding='utf-8') as f:
             raw = json.load(f)
@@ -354,6 +408,7 @@ def load_settings():
     while len(data['presets']) < PRESET_COUNT:
         data['presets'].append({'n': '', 'v': ''})
     data['calc_left'] = bool(raw.get('calc_left', False))
+    data['panel_open'] = bool(raw.get('panel_open', False))   # side panel hidden by default
     return data
 
 
@@ -463,18 +518,25 @@ class App:
         self.hist_card = self.card()
         self.build_calc(self.calc_card)
         self.build_hist(self.hist_card)
+        # small chevron sitting on the calculator card's border, half-way down,
+        # on the side panel's side: shows / hides the side panel
+        self.edge = self.button(root, '', self.toggle_panel, 'mini',
+                                font=(SANS, 11, 'bold'), width=1, padx=1, pady=4)
+        self.edge.config(highlightthickness=1, highlightbackground=self.pal['line'])
         self.layout()
 
         root.bind('<Key>', self.on_key)
+        root.bind('<Control-v>', self.on_paste_key)
+        root.bind('<Button-1>', self.on_click, add='+')
+        root.bind('<Control-V>', self.on_paste_key)
         self.render()
         root.update_idletasks()
         root.minsize(root.winfo_reqwidth(), 480)
         self.centre()
 
-    def centre(self):
-        """Open the window in the middle of the screen (above the taskbar)."""
+    def work_area(self):
+        """Screen area above the taskbar: (x, y, width, height)."""
         root = self.root
-        root.update_idletasks()
         sx, sy = 0, 0
         sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
         try:
@@ -485,14 +547,26 @@ class App:
                 sx, sy, sw, sh = r.left, r.top, r.right - r.left, r.bottom - r.top
         except Exception:
             pass
+        return sx, sy, sw, sh
+
+    def need_height(self):
+        """Window height needed to show both cards, even while the panel is hidden."""
+        return max(self.calc_card.winfo_reqheight(), self.hist_card.winfo_reqheight()) + 32
+
+    def centre(self):
+        """Open the window in the middle of the screen (above the taskbar)."""
+        root = self.root
+        root.update_idletasks()
+        sx, sy, sw, sh = self.work_area()
         avail = sh - 40                            # leave room for the title bar
-        if root.winfo_reqheight() > avail:
+        if self.need_height() > avail:
             # small screen (e.g. 1366x768 laptop): drop the hint line and use
             # flatter keys so nothing is cut off at the bottom
             self.hint.pack_forget()
             for b in self.keybtns:
                 b.grid_configure(ipady=2, pady=3)
             root.update_idletasks()
+            root.minsize(root.winfo_reqwidth(), 480)   # the hint no longer sets the width
         w = min(max(root.winfo_reqwidth(), root.minsize()[0]), sw)
         h = min(root.winfo_reqheight(), avail)
         x = sx + max(0, (sw - w) // 2)
@@ -534,22 +608,68 @@ class App:
     def layout(self):
         for w in (self.calc_card, self.hist_card):
             w.grid_forget()
-        left = self.settings['calc_left']
-        first, second = (self.calc_card, self.hist_card) if left else (self.hist_card, self.calc_card)
-        wcalc, whist = 3, 2
-        self.outer.columnconfigure(0, weight=wcalc if left else whist, uniform='')
-        self.outer.columnconfigure(1, weight=whist if left else wcalc, uniform='')
-        first.grid(row=0, column=0, sticky='nsew', padx=(0, 8))
-        second.grid(row=0, column=1, sticky='nsew', padx=(8, 0))
+        calc_left = self.settings['calc_left']      # True: side panel on the right
+        opened = self.settings['panel_open']
+        order = [self.calc_card, self.hist_card] if calc_left else [self.hist_card, self.calc_card]
+        if not opened:
+            order.remove(self.hist_card)
+        weight = {self.calc_card: 3, self.hist_card: 2}
+        for col in range(2):
+            self.outer.columnconfigure(col, weight=0, uniform='')
+        for col, w in enumerate(order):
+            self.outer.columnconfigure(col, weight=weight[w])
+            gap = (0, 8) if col == 0 and len(order) == 2 else (8, 0) if col == 1 else 0
+            w.grid(row=0, column=col, sticky='nsew', padx=gap)
+        # the chevron sits on the card's border, half inside and half outside
+        self.edge.place(in_=self.calc_card, relx=1.0 if calc_left else 0.0,
+                        rely=0.5, anchor='center', bordermode='outside')
+        self.edge.lift()
+        # arrow points the way the panel will move: out when hidden, back when shown
+        out = '\u203a' if calc_left else '\u2039'      # \u203a / \u2039 chevrons
+        back = '\u2039' if calc_left else '\u203a'
+        self.edge.config(text=back if opened else out)
+
+    def toggle_panel(self):
+        """Show or hide the side panel."""
+        self.settings['panel_open'] = not self.settings['panel_open']
+        self.persist()
+        self.relayout()
+
+    def relayout(self):
+        """Lay the cards out again after the side panel was shown, hidden or moved:
+        the window grows or shrinks by the panel's width and moves so that the
+        calculator stays where it is on the screen."""
+        root = self.root
+        root.update()
+        m = re.match(r'(\d+)x(\d+)([+-]-?\d+)([+-]-?\d+)', root.geometry())
+        oldw, h, x, y = (int(g) for g in m.groups())
+        old_req = root.winfo_reqwidth()
+        calc_x = self.calc_card.winfo_rootx()
+        self.layout()
+        root.update_idletasks()
+        req = root.winfo_reqwidth()
+        root.minsize(req, 480)
+        sx, sy, sw, sh = self.work_area()
+        w = min(max(req, oldw + req - old_req), sw)
+        h = max(h, min(root.winfo_reqheight(), sh - 40))
+        root.geometry('%dx%d+%d+%d' % (w, h, x, y))
+        root.update()
+        x += calc_x - self.calc_card.winfo_rootx()  # move back to where it was
+        x = max(sx, min(x, sx + sw - w))            # but keep the window on the screen
+        root.geometry('%dx%d+%d+%d' % (w, h, x, y))
 
     # -- calculator card ----------------------------------------------------
     def build_calc(self, c):
         p = self.pal
         tk.Label(c, text='7-BIT HEX CALCULATOR', bg=p['card'], fg=p['mute'],
                  font=(SANS, 10, 'bold'), anchor='w').pack(fill='x')
-        self.expr = tk.Label(c, text='', bg=p['card'], fg=p['mute'],
+        erow = tk.Frame(c, bg=p['card'])
+        erow.pack(fill='x', pady=(14, 0))
+        self.paste_btn = self.button(erow, 'Paste', self.paste, 'mini', padx=10, pady=3)
+        self.paste_btn.pack(side='left')
+        self.expr = tk.Label(erow, text='', bg=p['card'], fg=p['mute'],
                              font=(MONO, 16), anchor='e', justify='right')
-        self.expr.pack(fill='x', pady=(14, 0))
+        self.expr.pack(side='right', fill='x', expand=True)
 
         row = tk.Frame(c, bg=p['card'])
         row.pack(fill='x', pady=(4, 0))
@@ -595,7 +715,7 @@ class App:
                  justify='left', wraplength=420,
                  text='Each byte holds 00\u20137F; overflow carries left '
                       '(value = \u03a3 byte \u00d7 128\u207f). Keyboard: 0\u20139, A\u2013F, '
-                      'Space, + \u2212 * /, Enter, Backspace, Esc.')
+                      'Space, + \u2212 * /, Enter, Backspace, Esc, Ctrl+V to paste.')
         self.hint.pack(fill='x', pady=(10, 0))
 
     def build_checksum(self, c):
@@ -708,6 +828,11 @@ class App:
                 x = ' '.join(t if i == 0 or len(t) <= 2 else
                              ' '.join(t[j:j + 2] for j in range(0, len(t), 2))
                              for i, t in enumerate(g))
+                # a lone digit followed by a space gets its 0 (A A = 0A A),
+                # like the checksum line
+                r = x.split(' ')
+                x = ' '.join('0' + t if len(t) == 1 and i < len(r) - 1 else t
+                             for i, t in enumerate(r))
         return neg + x
 
     def preset_check(self, i, save=True):
@@ -804,9 +929,10 @@ class App:
         self.render_hist()
 
     def swap(self):
+        """Move the side panel to the other side; the calculator stays put."""
         self.settings['calc_left'] = not self.settings['calc_left']
         self.persist()
-        self.layout()
+        self.relayout()
 
     # -- actions ------------------------------------------------------------
     def persist(self):
@@ -862,6 +988,26 @@ class App:
         self.root.clipboard_clear()
         self.root.clipboard_append(s)
         self.root.update()
+
+    def paste(self):
+        try:
+            s = self.root.clipboard_get()
+        except tk.TclError:
+            s = ''
+        self.calc.paste_text(s)
+        self.render()
+
+    def on_click(self, e):
+        # clicking anywhere but a text box gives the keyboard back to the
+        # calculator; what was typed in the text boxes is kept
+        if e.widget.winfo_class() not in ('Entry', 'Spinbox'):
+            self.root.focus_set()
+
+    def on_paste_key(self, e):
+        if e.widget.winfo_class() in ('Entry', 'Spinbox'):
+            return                          # Ctrl+V in a text box pastes there as usual
+        self.paste()
+        return 'break'
 
     def copy_main(self):
         self.to_clip(fmt_v(self.calc.current_value()))

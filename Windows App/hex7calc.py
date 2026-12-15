@@ -310,6 +310,58 @@ class Calc:
             return val(self.toks[-2])
         return self.acc if self.acc is not None else 0
 
+    def paste_text(self, s):
+        """Paste into the entry, same rules as the phone version: hex bytes
+        (F0 41 10, 0x7F, 7Fh, commas) and + - * / (also \u00d7 \u00f7 \u2212).
+        Pasting works like typing: 7F01 = one hex number, 7F 01 = 7-bit bytes."""
+        s = str(s or '')
+        s = s.replace('\u00d7', '*').replace('\u00f7', '/')
+        s = s.replace('\u2212', '-').replace('\u2013', '-')
+        s = re.sub(r'([+*/-])', r' \1 ', s)
+        w = [re.sub(r'^([0-9a-f]+)h$', r'\1', re.sub(r'^(0x|\$)', '', x, flags=re.I), flags=re.I)
+             for x in re.split(r'[\s,;]+', s) if x]
+        if not w:
+            self.err = 'Clipboard is empty'
+            return
+        if any(not re.fullmatch(r'[0-9a-f]+|[+*/-]', x, re.I) for x in w):
+            self.err = 'Can\u2019t paste: use hex bytes like F0 41 10'
+            return
+
+        def typed(ws):
+            # same rules as the keypad (digit / space), without touching the state
+            c = []
+            for wi, x in enumerate(ws):
+                if wi > 0 and c and c[-1] != '' and len(c[-1]) < 3:
+                    c.append('')
+                for d in x.upper():
+                    if not c:
+                        c.append(d)
+                    elif len(c) > 1 and len(c[-1]) >= 2:
+                        c.append(d)
+                    else:
+                        c[-1] += d
+            return [b for b in c if b]
+
+        # a single number, maybe negative (-01 00): use it as a value
+        if all(not is_op(x) or (i == 0 and x == '-' and len(w) > 1) for i, x in enumerate(w)):
+            if w[0] == '-':
+                self.use_result(str(-num(typed([x for x in w if not is_op(x)]))))
+                return
+        self.err = ''
+        if not is_op(w[0]):
+            self.cur = []                  # a pasted number replaces the one being typed
+        prev = False
+        for x in w:
+            if is_op(x):
+                self.oper(x)
+                prev = False
+                continue
+            if prev:
+                self.space()
+            for d in x.upper():
+                self.digit(d)
+            prev = True
+
     def press(self, c):
         """c is one of 0-9 A-F, ' ', + - * /, '=', 'BS', 'CLR'."""
         if len(c) == 1 and c in '0123456789ABCDEF':
@@ -474,6 +526,8 @@ class App:
         self.layout()
 
         root.bind('<Key>', self.on_key)
+        root.bind('<Control-v>', self.on_paste_key)
+        root.bind('<Control-V>', self.on_paste_key)
         self.render()
         root.update_idletasks()
         root.minsize(root.winfo_reqwidth(), 480)
@@ -600,9 +654,13 @@ class App:
         p = self.pal
         tk.Label(c, text='7-BIT HEX CALCULATOR', bg=p['card'], fg=p['mute'],
                  font=(SANS, 10, 'bold'), anchor='w').pack(fill='x')
-        self.expr = tk.Label(c, text='', bg=p['card'], fg=p['mute'],
+        erow = tk.Frame(c, bg=p['card'])
+        erow.pack(fill='x', pady=(14, 0))
+        self.paste_btn = self.button(erow, 'Paste', self.paste, 'mini', padx=10, pady=3)
+        self.paste_btn.pack(side='left')
+        self.expr = tk.Label(erow, text='', bg=p['card'], fg=p['mute'],
                              font=(MONO, 16), anchor='e', justify='right')
-        self.expr.pack(fill='x', pady=(14, 0))
+        self.expr.pack(side='right', fill='x', expand=True)
 
         row = tk.Frame(c, bg=p['card'])
         row.pack(fill='x', pady=(4, 0))
@@ -648,7 +706,7 @@ class App:
                  justify='left', wraplength=420,
                  text='Each byte holds 00\u20137F; overflow carries left '
                       '(value = \u03a3 byte \u00d7 128\u207f). Keyboard: 0\u20139, A\u2013F, '
-                      'Space, + \u2212 * /, Enter, Backspace, Esc.')
+                      'Space, + \u2212 * /, Enter, Backspace, Esc, Ctrl+V to paste.')
         self.hint.pack(fill='x', pady=(10, 0))
 
     def build_checksum(self, c):
@@ -915,6 +973,20 @@ class App:
         self.root.clipboard_clear()
         self.root.clipboard_append(s)
         self.root.update()
+
+    def paste(self):
+        try:
+            s = self.root.clipboard_get()
+        except tk.TclError:
+            s = ''
+        self.calc.paste_text(s)
+        self.render()
+
+    def on_paste_key(self, e):
+        if e.widget.winfo_class() in ('Entry', 'Spinbox'):
+            return                          # Ctrl+V in a text box pastes there as usual
+        self.paste()
+        return 'break'
 
     def copy_main(self):
         self.to_clip(fmt_v(self.calc.current_value()))
